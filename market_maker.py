@@ -44,8 +44,8 @@ def execution(rows, quantity, mid, side):
     slippage=(vwap-mid)/mid*10000*(1 if side=='Buy' else -1) if filled else None
     return filled,vwap,slippage,notional
 
-def main():
-    st.title('Market Maker | V2.0')
+def order_book():
+    st.title('Order Book & Liquidity')
     st.caption('Market microstructure · Read-only snapshots · No orders transmitted')
     mode=st.sidebar.radio('Data source',['Coinbase Exchange — live snapshot','Synthetic laboratory'],key='mm_mode')
     asset=st.sidebar.selectbox('Instrument',list(PRODUCTS),key='mm_asset')
@@ -89,5 +89,84 @@ def main():
     st.caption('Static snapshot estimate; excludes fees, latency, cancellations and market impact beyond displayed depth. No order is placed.')
     export=pd.concat(frames,ignore_index=True); export['Instrument']=asset; export['Source']=mode; export['Retrieved UTC']=stamp if mode.startswith('Coinbase') else ''
     st.download_button('Download order book CSV',export.to_csv(index=False),file_name='order_book.csv',mime='text/csv')
+
+
+
+def simulate(mid=95000., capital=10000., steps=1000, spread=10., volatility=5., quantity=.01, fee=2., arrival=.25, limit=.1, seed=42):
+    """Synthetic discrete-time spot market; average-cost accounting, no shorting."""
+    rng=np.random.default_rng(seed)
+    cash=float(capital); inventory=cost_basis=realized=fees=0.; peak=capital
+    history=[]; trades=[]
+    for t in range(steps):
+        bid=mid*(1-spread/20000); ask=mid*(1+spread/20000)
+        # Independent hypothetical incoming orders, random ordering within each step.
+        for side in rng.permutation(['Buy','Sell']):
+            if rng.random()>=arrival: continue
+            price=bid if side=='Buy' else ask
+            rate=fee/10000
+            if side=='Buy':
+                q=min(quantity,max(0.,limit-inventory),max(0.,cash)/(price*(1+rate)))
+            else: q=min(quantity,inventory)
+            if q<=1e-12: continue
+            charge=q*price*rate; fees+=charge
+            if side=='Buy':
+                cash-=q*price+charge; inventory+=q; cost_basis+=q*price+charge
+            else:
+                allocated=cost_basis*q/inventory
+                cash+=q*price-charge; inventory-=q; cost_basis-=allocated
+                realized+=q*price-charge-allocated
+                if inventory<1e-12: inventory=cost_basis=0.
+            trades.append(dict(Step=t+1,Side=side,Price=price,Quantity=q,Fee=charge,Cash=cash,Inventory=inventory,RealizedPnL=realized))
+        mid*=math.exp(rng.normal(-.5*(volatility/10000)**2,volatility/10000))
+        equity=cash+inventory*mid; unrealized=inventory*mid-cost_basis
+        peak=max(peak,equity)
+        history.append(dict(Step=t+1,Mid=mid,Bid=bid,Ask=ask,Cash=cash,Inventory=inventory,Equity=equity,RealizedPnL=realized,UnrealizedPnL=unrealized,PnL=equity-capital,Fees=fees,Drawdown=equity/peak-1))
+    return pd.DataFrame(history),pd.DataFrame(trades,columns=['Step','Side','Price','Quantity','Fee','Cash','Inventory','RealizedPnL'])
+
+def simulation_ui():
+    st.header('Market-making simulation engine')
+    st.warning('Synthetic spot market only. No exchange orders, historical replay or live fill predictions.')
+    with st.form('mm3_settings'):
+        a,b,c=st.columns(3)
+        with a:
+            asset=st.selectbox('Instrument',list(PRODUCTS))
+            mid=st.number_input('Starting mid-price (USD)',min_value=.01,value=95000.)
+            capital=st.number_input('Initial cash (USD)',min_value=1.,value=10000.)
+            steps=st.slider('Simulation steps',100,10000,1000,100)
+        with b:
+            spread=st.number_input('Full quote spread (bps)',min_value=.1,max_value=1000.,value=10.)
+            volatility=st.number_input('Price volatility per step (bps)',min_value=0.,max_value=500.,value=5.)
+            arrival=st.slider('Fill opportunity probability per side / step',0.,1.,.25)
+            fee=st.number_input('Fee per fill (bps)',min_value=0.,max_value=100.,value=2.)
+        with c:
+            quantity=st.number_input('Quote size (base units)',min_value=.000001,value=.01,format='%.6f')
+            limit=st.number_input('Maximum inventory (base units)',min_value=.000001,value=.1,format='%.6f')
+            seed=st.number_input('Random seed',min_value=0,max_value=1000000,value=42)
+        run=st.form_submit_button('Run simulation')
+    if run:
+        h,t=simulate(mid,capital,steps,spread,volatility,quantity,fee,arrival,limit,seed)
+        st.session_state['mm3_result']=(h,t,asset,capital)
+    if 'mm3_result' not in st.session_state: return
+    h,t,asset,capital=st.session_state['mm3_result']; last=h.iloc[-1]
+    st.caption(f'Last completed run: {asset} | {len(h):,} synthetic steps | Starting cash ${capital:,.2f}. Instrument is a label; starting price is user-defined.')
+    for col,label,value in zip(st.columns(4),['Ending equity','Net P&L','Maximum drawdown','Fills'],[f'${last.Equity:,.2f}',f'${last.PnL:+,.2f}',f'{h.Drawdown.min():.2%}',str(len(t))]): col.metric(label,value)
+    for col,label,value in zip(st.columns(4),['Cash','Inventory','Realized P&L','Unrealized P&L'],[f'${last.Cash:,.2f}',f'{last.Inventory:.6f}',f'${last.RealizedPnL:+,.2f}',f'${last.UnrealizedPnL:+,.2f}']): col.metric(label,value)
+    st.caption(f'Total fees: ${last.Fees:,.2f} (already included in P&L). Open inventory marked to mid, not liquidated.')
+    for title,cols in [('Equity & capital',['Equity','Cash']),('Profit attribution',['PnL','RealizedPnL','UnrealizedPnL']),('Inventory',['Inventory']),('Drawdown',['Drawdown']),('Synthetic market price',['Mid'])]:
+        fig=go.Figure()
+        for name in cols: fig.add_scatter(x=h.Step,y=h[name],name=name,mode='lines')
+        fig.update_layout(template='plotly_dark',title=title,xaxis_title='Simulation step',height=320)
+        if title=='Drawdown': fig.update_yaxes(tickformat='.1%')
+        st.plotly_chart(fig,use_container_width=True)
+    st.subheader('Trade ledger'); st.dataframe(t,use_container_width=True,hide_index=True)
+    st.download_button('Download trade ledger CSV',t.to_csv(index=False),'mm_trades.csv','text/csv')
+    st.download_button('Download simulation history CSV',h.to_csv(index=False),'mm_history.csv','text/csv')
+    st.info('Model assumptions: independent random fill opportunities, immediate execution at quotes, no queue priority, latency, adverse selection or market impact. Spot only, no borrowing. Results are not evidence of a profitable live strategy.')
+
+def main():
+    st.title('Market Maker | V3.0')
+    page=st.sidebar.radio('Market Maker workspace',['Order book & liquidity','Trading simulation'],key='mm3_page')
+    if page=='Trading simulation': simulation_ui()
+    else: order_book()
 
 if __name__=='__main__': main()
