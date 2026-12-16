@@ -92,16 +92,37 @@ def order_book():
 
 
 
-def simulate(mid=95000., capital=10000., steps=1000, spread=10., volatility=5., quantity=.01, fee=2., arrival=.25, limit=.1, seed=42):
+def as_quotes(mid, inventory, gamma, variance, remaining, k):
+    if mid<=0 or gamma<=0 or k<=0 or variance<0 or remaining<0:
+        raise ValueError("Invalid quoting parameters")
+    risk=gamma*variance*remaining
+    reservation=mid-inventory*risk
+    width=risk+2*math.log1p(gamma/k)/gamma
+    # Passive-only approximation: constrain quotes to opposite sides of mid.
+    tick=min(.01,mid/100)
+    bid=max(tick,min(mid-tick,reservation-width/2))
+    ask=max(mid+tick,reservation+width/2)
+    return reservation,width,bid,ask
+
+def simulate(mid=95000., capital=10000., steps=1000, spread=10., volatility=5., quantity=.01, fee=2., arrival=.25, limit=.1, seed=42, strategy="Fixed", gamma=.1, k=1., intensity=.5):
     """Synthetic discrete-time spot market; average-cost accounting, no shorting."""
     rng=np.random.default_rng(seed)
     cash=float(capital); inventory=cost_basis=realized=fees=0.; peak=capital
     history=[]; trades=[]
     for t in range(steps):
-        bid=mid*(1-spread/20000); ask=mid*(1+spread/20000)
+        if strategy == "AS":
+            reservation, width, bid, ask = as_quotes(mid, inventory, gamma, (mid*volatility/10000)**2, steps-t, k)
+        else:
+            reservation=mid; width=mid*spread/10000
+            bid=mid-width/2; ask=mid+width/2
+        quote_mid=mid
         # Independent hypothetical incoming orders, random ordering within each step.
         for side in rng.permutation(['Buy','Sell']):
-            if rng.random()>=arrival: continue
+            prob=arrival
+            if strategy in ("AS", "Fixed calibrated"):
+                distance=max(0., mid-bid if side=='Buy' else ask-mid)
+                prob=-math.expm1(-intensity*math.exp(-k*distance))
+            if rng.random()>=prob: continue
             price=bid if side=='Buy' else ask
             rate=fee/10000
             if side=='Buy':
@@ -120,7 +141,7 @@ def simulate(mid=95000., capital=10000., steps=1000, spread=10., volatility=5., 
         mid*=math.exp(rng.normal(-.5*(volatility/10000)**2,volatility/10000))
         equity=cash+inventory*mid; unrealized=inventory*mid-cost_basis
         peak=max(peak,equity)
-        history.append(dict(Step=t+1,Mid=mid,Bid=bid,Ask=ask,Cash=cash,Inventory=inventory,Equity=equity,RealizedPnL=realized,UnrealizedPnL=unrealized,PnL=equity-capital,Fees=fees,Drawdown=equity/peak-1))
+        history.append(dict(Step=t+1,Mid=mid,QuoteMid=quote_mid,Reservation=reservation,Spread=ask-bid,Bid=bid,Ask=ask,Cash=cash,Inventory=inventory,Equity=equity,RealizedPnL=realized,UnrealizedPnL=unrealized,PnL=equity-capital,Fees=fees,Drawdown=equity/peak-1))
     return pd.DataFrame(history),pd.DataFrame(trades,columns=['Step','Side','Price','Quantity','Fee','Cash','Inventory','RealizedPnL'])
 
 def simulation_ui():
@@ -163,10 +184,59 @@ def simulation_ui():
     st.download_button('Download simulation history CSV',h.to_csv(index=False),'mm_history.csv','text/csv')
     st.info('Model assumptions: independent random fill opportunities, immediate execution at quotes, no queue priority, latency, adverse selection or market impact. Spot only, no borrowing. Results are not evidence of a profitable live strategy.')
 
+def adaptive_ui():
+    st.header('Avellaneda–Stoikov strategy laboratory')
+    st.warning('Synthetic simulation only. No real orders or calibrated exchange fill probabilities.')
+    st.latex(r'r=S-q\gamma\sigma^2\tau')
+    st.latex(r'\delta=\gamma\sigma^2\tau+2\log(1+\gamma/k)/\gamma')
+    st.caption('Time is measured in simulation steps; volatility is converted from bps per step into USD price variance. Quotes are constrained to remain passive relative to the mid-price.')
+    with st.form('mm4_form'):
+        a,b,c=st.columns(3)
+        with a:
+            mid=st.number_input('Initial mid (USD)',min_value=1.,value=95000.)
+            capital=st.number_input('Initial cash',min_value=1.,value=10000.)
+            steps=st.slider('Steps',100,5000,1000,100)
+            vol=st.number_input('Volatility (bps per step)',min_value=0.,max_value=100.,value=5.)
+        with b:
+            gamma=st.number_input('Risk aversion (1/USD)',min_value=.000001,max_value=1.,value=.0001,format='%.6f')
+            k=st.number_input('Arrival sensitivity (1/USD)',min_value=.000001,max_value=10.,value=.02,format='%.6f')
+            intensity=st.number_input('Arrival intensity per side / step',min_value=0.,max_value=10.,value=.5)
+            fee=st.number_input('Fee per fill (bps)',min_value=0.,max_value=100.,value=2.)
+        with c:
+            qty=st.number_input('Order size',min_value=.000001,value=.01,format='%.6f')
+            limit=st.number_input('Inventory cap',min_value=.000001,value=.1,format='%.6f')
+            spread=st.number_input('Fixed benchmark spread (bps)',min_value=.1,max_value=1000.,value=10.)
+            seed=st.number_input('Seed',min_value=0,max_value=1000000,value=42)
+        run=st.form_submit_button('Run strategy comparison')
+    if run:
+        args=dict(mid=mid,capital=capital,steps=steps,spread=spread,volatility=vol,quantity=qty,fee=fee,limit=limit,seed=seed,k=k,intensity=intensity)
+        # Both strategies use the same distance-sensitive fill model and random seed.
+        h,t=simulate(**args,strategy='AS',gamma=gamma)
+        f,u=simulate(**args,strategy='Fixed calibrated')
+        st.session_state['mm4_result']=(h,t,f,u)
+    if 'mm4_result' not in st.session_state: return
+    h,t,f,u=st.session_state['mm4_result']
+    rows=[]
+    for name,x,y in [('Adaptive',h,t),('Fixed spread',f,u)]:
+        rows.append(dict(Strategy=name,Equity=x.Equity.iloc[-1],PnL=x.PnL.iloc[-1],MaxDrawdown=x.Drawdown.min(),Fees=x.Fees.iloc[-1],Fills=len(y),EndingInventory=x.Inventory.iloc[-1]))
+    st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
+    for title,cols in [('Equity comparison',['Equity']),('Inventory comparison',['Inventory']),('Quoted spread comparison (USD)',['Spread']),('Adaptive quotes (pre-fill)',['QuoteMid','Reservation','Bid','Ask'])]:
+        fig=go.Figure()
+        for name in cols:
+            fig.add_scatter(x=h.Step,y=h[name],name='Adaptive '+name)
+            if len(cols)==1: fig.add_scatter(x=f.Step,y=f[name],name='Fixed '+name)
+        fig.update_layout(template='plotly_dark',title=title,height=340,xaxis_title='Step')
+        st.plotly_chart(fig,use_container_width=True)
+    st.caption('Fill probability = 1 − exp(−A exp(−k distance)). Both strategies share the same synthetic price path and random opportunities. Long-only cash and inventory constraints apply; open inventory is marked to mid.')
+    st.download_button('Adaptive trade ledger CSV',t.to_csv(index=False),'adaptive_trades.csv','text/csv')
+    st.download_button('Adaptive history CSV',h.to_csv(index=False),'adaptive_history.csv','text/csv')
+    st.download_button('Fixed benchmark history CSV',f.to_csv(index=False),'fixed_history.csv','text/csv')
+
 def main():
-    st.title('Market Maker | V3.0')
-    page=st.sidebar.radio('Market Maker workspace',['Order book & liquidity','Trading simulation'],key='mm3_page')
-    if page=='Trading simulation': simulation_ui()
+    st.title('Market Maker | V4.0')
+    page=st.sidebar.radio('Market Maker workspace',['Order book & liquidity','Trading simulation','Avellaneda–Stoikov'],key='mm3_page')
+    if page=='Avellaneda–Stoikov': adaptive_ui()
+    elif page=='Trading simulation': simulation_ui()
     else: order_book()
 
 if __name__=='__main__': main()
