@@ -1,0 +1,11 @@
+streamlit
+yfinance
+pandas
+numpy
+plotly
+vaderSentiment
+statsmodels
+arch
+scikit-learn
+scipy
+reportlab
