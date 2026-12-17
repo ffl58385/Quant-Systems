@@ -2392,6 +2392,56 @@ def professional20_ui():
         else: st.info('Create a shared account first.')
 
 
+def intelligence201_stats(prices):
+    p=prices.copy().sort_index().dropna()
+    if len(p)<65 or not np.isfinite(p.to_numpy()).all() or (p<=0).any().any(): raise ValueError('Need 65 aligned positive daily closes')
+    r=p.pct_change(fill_method=None).dropna()
+    return r, (p.iloc[-1]/p.iloc[-21]-1)*100, r.corr()
+
+
+def intelligence201_ui():
+    st.header('Quantitative intelligence dashboard')
+    st.caption('V20.1 | Cross-market research • completed daily price observations • not live quotes')
+    universe={'US':'SPY','Germany':'EWG','Japan':'EWJ','UK':'EWU','China':'MCHI','Brazil':'EWZ','India':'INDA','Gold':'GLD','Treasuries':'TLT','Technology':'QQQ'}
+    if st.button('Load / refresh market dashboard',key='intel201_load'):
+        series={}; errors=[]
+        for name,symbol in universe.items():
+            try:
+                x=research16_prices(symbol).Close.copy(); x.index=pd.to_datetime(x.index).tz_localize(None).normalize(); series[name]=x[~x.index.duplicated()]
+            except Exception as e: errors.append(name+': '+str(e))
+        st.session_state['intel201_data']=pd.DataFrame(series); st.session_state['intel201_errors']=errors
+    if 'intel201_data' not in st.session_state:
+        st.info('Load the dashboard to retrieve historical market data.'); return
+    for error in st.session_state.get('intel201_errors',[]): st.warning(error)
+    try: r,rank,corr=intelligence201_stats(st.session_state['intel201_data'])
+    except Exception as e: st.error(str(e)); return
+    asset=st.selectbox('Distribution / risk asset',list(r.columns),key='intel201_asset'); x=r[asset]; mu=x.mean(); sd=x.std(ddof=1)
+    st.caption(f'Common sample: {r.index[0].date()} – {r.index[-1].date()} | USD ETF price returns, excluding distributions; not local index returns.')
+    a,b,c,d=st.columns(4); a.metric('20-session return',f'{rank[asset]:.2f}%'); b.metric('Annualized volatility',f'{sd*np.sqrt(252):.2%}'); c.metric('Daily 95% loss VaR',f'{-x.quantile(.05):.2%}'); d.metric('Observations',len(x))
+    def plot(fig,title,height=350):
+        fig.update_layout(template='plotly_dark',title=title,paper_bgcolor='#090d15',plot_bgcolor='#090d15',height=height,margin=dict(l=35,r=20,t=45,b=35)); st.plotly_chart(fig,use_container_width=True)
+    a,b,c=st.columns(3)
+    with a:
+        fig=go.Figure(go.Histogram(x=x*100,histnorm='probability density',nbinsx=45,marker_color='#619cf5',name='Observed'))
+        if sd>0:
+            z=np.linspace(x.min(),x.max(),160); fig.add_trace(go.Scatter(x=z*100,y=np.exp(-.5*((z-mu)/sd)**2)/(sd*np.sqrt(2*np.pi)*100),name='Normal fit',line=dict(color='#d9e7ff')))
+        fig.update_xaxes(title='Daily return (%)'); plot(fig,'Return distribution')
+    with b:
+        h=np.arange(1,61); q=np.linspace(-2.5,2.5,51); z=(mu*h[None,:]+sd*np.sqrt(h[None,:])*q[:,None])*100
+        fig=go.Figure(go.Surface(x=h,y=q,z=z,colorscale='Viridis',showscale=False)); fig.update_layout(scene=dict(xaxis_title='Sessions',yaxis_title='Normal z-score',zaxis_title='Return %')); plot(fig,'IID return scenario surface')
+    with c:
+        w=np.arange(10,61,5); horizons=np.arange(1,21); z=np.array([[x.rolling(int(k)).std().iloc[-1]*np.sqrt(j)*100 for j in horizons] for k in w]); fig=go.Figure(go.Surface(x=horizons,y=w,z=z,colorscale='Plasma',showscale=False)); fig.update_layout(scene=dict(xaxis_title='Horizon',yaxis_title='Lookback',zaxis_title='Volatility %')); plot(fig,'Volatility scaling surface')
+    a,b=st.columns(2)
+    with a:
+        s=rank.sort_values(); plot(go.Figure(go.Bar(x=s.values,y=s.index,orientation='h',marker_color=['#35c995' if v>=0 else '#e65c78' for v in s])),'20-session market ranking (%)')
+    with b:
+        plot(go.Figure(go.Heatmap(z=corr.values,x=corr.columns,y=corr.index,zmin=-1,zmax=1,colorscale='RdBu',reversescale=True)),'Daily return correlation')
+    iso={'US':'USA','Germany':'DEU','Japan':'JPN','UK':'GBR','China':'CHN','Brazil':'BRA','India':'IND'}; names=[n for n in iso if n in rank.index]
+    fig=go.Figure(go.Choropleth(locations=[iso[n] for n in names],z=[rank[n] for n in names],text=[universe[n] for n in names],colorscale='RdBu',reversescale=True,zmid=0,colorbar_title='Return %')); fig.update_geos(projection_type='orthographic',showland=True,landcolor='#25283b',showocean=True,oceancolor='#090d15',bgcolor='#090d15'); plot(fig,'Global ETF performance globe',480)
+    st.caption('Surfaces are illustrative IID normal / square-root-time scenarios, not forecasts or option-implied surfaces. Globe covers selected country ETF proxies only.')
+    st.download_button('Export aligned daily returns',r.to_csv(),'intelligence201_returns.csv')
+
+
 def main():
     st.markdown("""<style>
     [data-testid="stMainBlockContainer"] {max-width: 1600px; padding-top: 2rem;}
@@ -2399,11 +2449,12 @@ def main():
     [data-testid="stMetric"] label, [data-testid="stMetricValue"] {color:#e5edf5;}
     [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;font-size:1.4rem;}
     [data-testid="stDataFrame"] {border:1px solid #30465b;border-radius:5px;}
-    </style><div style="background:#091624;border:1px solid #30465b;border-left:4px solid #36c99a;padding:20px 24px;margin-bottom:16px;border-radius:6px;color:#e5edf5"><div style="font-size:11px;letter-spacing:3px;color:#75d8bc">CREIGHTON / QUANT SYSTEMS</div><div style="font-size:30px;font-weight:650">Market Maker <span style="font-size:14px;color:#75d8bc">V20.0</span></div><div style="font-size:12px;color:#a9bdcf">INSTITUTIONAL RESEARCH DESK · SIMULATION ONLY</div></div>""",unsafe_allow_html=True)
-    page=st.sidebar.radio('Market Maker workspace',['Professional command center','Unified quantitative trading terminal','Institutional trading desk','Institutional risk control center','Advanced order management system','Integrated algorithmic paper trading','Quantitative strategy development','Quantitative strategy optimization','Walk-forward optimization','Machine learning strategy construction','Multi-strategy portfolio optimization','Strategy stress testing and market regimes','Advanced quantitative research','Advanced market microstructure','Calibrated stochastic volatility','Advanced futures backtesting','Statistical strategy diagnostics','Institutional workstation','Order flow intelligence','Global market intelligence','Derivatives intelligence','Command center','Account backup & recovery','Order book & liquidity','Trading simulation','Avellaneda–Stoikov','Inventory & risk','Execution & costs','Historical backtesting','Adaptive & machine learning','Paper trading'],key='mm3_page')
+    </style><div style="background:#091624;border:1px solid #30465b;border-left:4px solid #36c99a;padding:20px 24px;margin-bottom:16px;border-radius:6px;color:#e5edf5"><div style="font-size:11px;letter-spacing:3px;color:#75d8bc">CREIGHTON / QUANT SYSTEMS</div><div style="font-size:30px;font-weight:650">Market Maker <span style="font-size:14px;color:#75d8bc">V20.1</span></div><div style="font-size:12px;color:#a9bdcf">INSTITUTIONAL RESEARCH DESK · SIMULATION ONLY</div></div>""",unsafe_allow_html=True)
+    page=st.sidebar.radio('Market Maker workspace',['Quantitative intelligence dashboard','Professional command center','Unified quantitative trading terminal','Institutional trading desk','Institutional risk control center','Advanced order management system','Integrated algorithmic paper trading','Quantitative strategy development','Quantitative strategy optimization','Walk-forward optimization','Machine learning strategy construction','Multi-strategy portfolio optimization','Strategy stress testing and market regimes','Advanced quantitative research','Advanced market microstructure','Calibrated stochastic volatility','Advanced futures backtesting','Statistical strategy diagnostics','Institutional workstation','Order flow intelligence','Global market intelligence','Derivatives intelligence','Command center','Account backup & recovery','Order book & liquidity','Trading simulation','Avellaneda–Stoikov','Inventory & risk','Execution & costs','Historical backtesting','Adaptive & machine learning','Paper trading'],key='mm3_page')
     if page!='Integrated algorithmic paper trading': st.session_state['algo184_running']=False
     if page!='Professional command center': st.session_state['pro20_running']=False
-    if page=='Professional command center': professional20_ui()
+    if page=='Quantitative intelligence dashboard': intelligence201_ui()
+    elif page=='Professional command center': professional20_ui()
     elif page=='Unified quantitative trading terminal': unified19_ui()
     elif page=='Institutional trading desk': desk15_ui()
     elif page=='Institutional risk control center': risk186_ui()
