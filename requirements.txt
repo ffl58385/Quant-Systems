@@ -9,3 +9,8 @@ arch
 scikit-learn
 scipy
 reportlab
+fastapi>=0.110,<1
+uvicorn>=0.27,<1
+sqlalchemy>=2,<3
+psycopg[binary]>=3.1,<4
+requests>=2.31,<3

@@ -1,3 +1,20 @@
-# AXIOM V21.0 — private commercial-design beta
-Replace app.py, auth.py, quant_terminal.py, market_maker.py, requirements.txt and .streamlit/config.toml together in the repository root. Keep existing Streamlit secrets TERMINAL_PASSWORD and MARKET_MAKER_PASSWORD (and optional SEC_USER_AGENT). Never commit secrets. Save trading JSON backups before deployment or logout. Local launch: pip install -r requirements.txt; streamlit run app.py. Main entry is app.py only.
-The landing page and grouped navigation are new; underlying research and trading code is retained from Quant Terminal V20.2 and Market Maker V20.1. Existing passwords unlock their respective modules in the same session. No customer registration, payment processing, production security, licensed data or persistent customer database. Pricing is illustrative. Do not sell access before legal/data/security review. AXIOM is a provisional name, not trademark cleared. Syntax and static checks only; Streamlit runtime unavailable in build environment.
+# AXIOM V26.0 — commercial foundation / private beta
+
+This is not a production launch. The V21 research engines and shared-secret access gates are preserved byte-for-byte. The new customer workspace is separate and does not grant access to the legacy research tools. Customer watchlists and feedback persist in the API database; trading accounts remain session-based. No payment collection, live execution, or commercial market-data rights are provided.
+
+## Existing Streamlit deployment
+Back up the repository and trading JSON accounts. Replace app.py, auth.py, quant_terminal.py, market_maker.py, requirements.txt, and add customer.py. Keep existing Streamlit secrets and theme. The legacy workspaces remain usable; customer accounts require a separately running API configured through AXIOM_API_URL (environment variable). Do not expose the API publicly without TLS, rate limiting, and a security review.
+
+## Local full-stack beta
+Install Docker and Compose. Copy .env.example to .env and set unique random values (DB_PASSWORD should be URL-safe). Run `docker compose up --build` and open http://localhost:8501. The legacy shared-secret workspaces require existing Streamlit secrets; to enable them locally mount your private secrets.toml into the web container at /app/.streamlit/secrets.toml read-only. Never commit secrets. API is internal to Compose; database volume persists. Customer accounts are invite-only. Use a test email and a unique password of at least 12 characters. To run without Docker: install requirements, set BETA_INVITE, start `uvicorn service:app`, then `streamlit run app.py` in another terminal. SQLite is the default for local development.
+
+## Verification
+Run `pip install pytest httpx` and `python -m pytest -q test_service.py`. Tests cover invitation enforcement, duplicate registration, bad credentials, user-specific watchlists, feedback and logout. SQLite test passed; PostgreSQL, Docker and Streamlit runtime were not tested. Existing engines unchanged, not revalidated. FastAPI startup hook emits a deprecation warning.
+
+## Launch gates (not completed)
+- Independent security review: rate limits, email verification, password reset, MFA, TLS, audit logs, retention/deletion, backups and recovery.
+- Integrate customer identity and entitlements into all research and trading routes; isolate and persist trading ledgers. Move automation to supervised workers.
+- Licensed data provider and contractual review before customer access to market data.
+- Payment provider test integration, verified webhooks, subscription lifecycle, taxes and refunds. Pricing remains illustrative; billing disabled.
+- Regulatory and legal review, privacy policy and terms, brand clearance, model validation, end-to-end tests, customer beta and operational monitoring.
+- React/Next.js migration remains outstanding; Streamlit retained for compatibility.

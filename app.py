@@ -13,8 +13,8 @@ st.markdown('''<style>
 scopes={'Market & equity research':'research','Quantitative trading':'trading'}
 files={'research':'quant_terminal.py','trading':'market_maker.py'}
 st.sidebar.markdown('### ◈ AXIOM')
-st.sidebar.caption('PRIVATE BETA / V21.0')
-nav=st.sidebar.radio('Platform',['Overview',*scopes,'Account & access'],key='axiom_nav')
+st.sidebar.caption('PRIVATE BETA / V26.0')
+nav=st.sidebar.radio('Platform',['Overview',*scopes,'Account & access','Customer workspace'],key='axiom_nav')
 # Stop active schedulers when navigating away; never start on login.
 if nav!='Quantitative trading':
     for key in ('algo184_running','pro20_running'): st.session_state[key]=False
@@ -22,8 +22,11 @@ if st.sidebar.button('Sign out · clear session',key='axiom_logout'):
     st.session_state.clear(); st.rerun()
 if nav in scopes and allowed(scopes[nav]):
     runpy.run_path(str(ROOT/files[scopes[nav]]),run_name='__main__'); st.stop()
-st.markdown('<div class="ax-nav">◈ AXIOM <small>QUANTITATIVE INTELLIGENCE / V21.0</small></div>',unsafe_allow_html=True)
-if nav=='Overview':
+st.markdown('<div class="ax-nav">◈ AXIOM <small>QUANTITATIVE INTELLIGENCE / V26.0</small></div>',unsafe_allow_html=True)
+if nav=='Customer workspace':
+    from customer import customer_ui
+    customer_ui()
+elif nav=='Overview':
     st.markdown('''<div class="ax-hero"><div class="ax-kicker">PRIVATE BETA · RESEARCH & SIMULATION</div><h1>Institutional intelligence.<br>Independent research.</h1><p>Analyze markets, develop systematic strategies, construct portfolios and evaluate risk in one quantitative workstation.</p></div>''',unsafe_allow_html=True)
     cols=st.columns(3)
     for col,(title,desc) in zip(cols,[('Markets & intelligence','Equity fundamentals, valuation, financial news and global economics.'),('Quant & strategies','Stochastic models, machine learning, backtesting and optimization.'),('Portfolio & execution','Portfolio allocation, risk analytics and simulated order management.')]):
