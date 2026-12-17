@@ -2313,6 +2313,85 @@ def unified19_ui():
     oms183_ui()
 
 
+def professional20_attribution(a):
+    rows=[]
+    for s,p in a['positions'].items():
+        j=[x for x in a['journal'] if x['asset']==s]; realized=sum(x['realized'] for x in j); unreal=p['qty']*a['marks'].get(s,0)-p['basis']
+        rows.append(dict(asset=s,realized=realized,unrealized=unreal,total=realized+unreal,fees=sum(x['fee'] for x in j),turnover=sum(x['price']*x['quantity'] for x in j)))
+    return pd.DataFrame(rows)
+
+
+def professional20_replay(data, capital=25000., fee=10., exposure=.8, fast=10, slow=40):
+    """Separate historical multi-asset portfolio; no live quotes or OMS fills."""
+    prices=data.sort_index().dropna(); returns=[]
+    for s in prices:
+        net,_,_=strategy17_run(prices[s],fast,slow,fee,exposure,.2,.7,252)
+        returns.append(net['Ensemble'].rename(s))
+    r=pd.concat(returns,axis=1).dropna(); portfolio=r.mean(axis=1); equity=capital*(1+portfolio).cumprod()
+    return r,equity
+
+
+def professional20_ui():
+    st.header('Professional command center'); st.caption('V20.0 | Shared crypto OMS and separate historical cross-asset research')
+    tab, research, audit=st.tabs(['Unified execution','Multi-asset research','Account audit'])
+    with tab:
+        a=st.session_state.get('oms183_account'); running=st.session_state.get('pro20_running',False)
+        interval=st.selectbox('Automatic cycle interval (seconds)',[60,120,300,600],index=1,disabled=running,key='pro20_interval')
+        c=st.columns(2)
+        if c[0].button('Start shared OMS automation',disabled=running or a is None or bool(a and a['halted']) or not hasattr(st,'fragment')):
+            st.session_state['pro20_running']=True; st.session_state['pro20_last']=0.; st.rerun()
+        if c[1].button('Pause shared OMS automation'):
+            st.session_state['pro20_running']=False; st.rerun()
+        if running and hasattr(st,'fragment'):
+            @st.fragment(run_every=interval)
+            def tick():
+                import time
+                if not st.session_state.get('pro20_running'): return
+                now=time.monotonic()
+                if now-st.session_state.get('pro20_last',0)<interval: return
+                st.session_state['pro20_last']=now
+                try:
+                    a=st.session_state['oms183_account']; g=st.session_state
+                    if a['halted']: raise ValueError('Risk stop latched')
+                    g['oms183_account']=algo184_cycle(a,g.get('u19_mode','Ensemble'),g.get('u19_threshold',.55),g.get('u19_cap',.8),g.get('u19_fee',10.),g.get('u19_slip',5.),g.get('u19_method','Equal weight'),.1,False,g.get('risk186_policy',dict(gross=.8,concentration=.5,daily=.05,drawdown=.1,jump=.1)),unified=True)
+                    g['pro20_count']=g.get('pro20_count',0)+1
+                    if g['oms183_account']['halted']: g['pro20_running']=False
+                except Exception as e:
+                    st.session_state['pro20_running']=False; st.session_state['pro20_error']=str(e)
+                st.rerun()
+            tick()
+        st.caption(f"Completed automatic cycles: {st.session_state.get('pro20_count',0)}. Pause before changing orders or restoring accounts.")
+        if st.session_state.get('pro20_error'): st.warning(st.session_state['pro20_error'])
+        if not running: unified19_ui()
+        elif a:
+            st.dataframe(professional20_attribution(a),hide_index=True)
+            if st.button('Emergency halt automation'):
+                st.session_state['pro20_running']=False; a['halted']=True
+                for o in a['orders']:
+                    if o['status'] in ('Pending','Partially filled'): o['status']='Cancelled'; o['reason']='Risk stop'
+                st.rerun()
+    with research:
+        st.caption('Historical daily equity/ETF simulation, equal-weight strategy sleeves. Not live execution.')
+        symbols=st.multiselect('Research universe',['SPY','QQQ','GLD','TLT','AAPL','NVDA','IWM'],default=['SPY','GLD','TLT'])
+        fast=st.slider('Fast window',5,30,10); slow=st.slider('Slow window',35,100,40)
+        if st.button('Run cross-asset research'):
+            try:
+                if not symbols: raise ValueError('Select assets')
+                d=pd.concat([research16_prices(s).Close.rename(s) for s in symbols],axis=1)
+                r,e=professional20_replay(d,fast=fast,slow=slow); st.session_state['pro20_research']=(r,e,dict(symbols=symbols,fast=fast,slow=slow,strategy='Ensemble'))
+            except Exception as e: st.error(str(e))
+        if 'pro20_research' in st.session_state:
+            r,e,cfg=st.session_state['pro20_research']; st.write(cfg); st.line_chart(e); st.dataframe(r.corr()); st.download_button('Export research configuration',json.dumps(cfg),'research20.json'); st.download_button('Export returns',r.to_csv(),'research20.csv')
+    with audit:
+        a=st.session_state.get('oms183_account')
+        if a:
+            df=professional20_attribution(a); st.dataframe(df,hide_index=True); st.bar_chart(df.set_index('asset')[['realized','unrealized']]); st.download_button('Export attribution',df.to_csv(index=False),'attribution20.csv')
+            if st.button('Validate account ledger'):
+                try: account185_restore(json.dumps(a),'oms'); st.success('Ledger reconciled')
+                except Exception as e: st.error(str(e))
+        else: st.info('Create a shared account first.')
+
+
 def main():
     st.markdown("""<style>
     [data-testid="stMainBlockContainer"] {max-width: 1600px; padding-top: 2rem;}
@@ -2320,10 +2399,12 @@ def main():
     [data-testid="stMetric"] label, [data-testid="stMetricValue"] {color:#e5edf5;}
     [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;font-size:1.4rem;}
     [data-testid="stDataFrame"] {border:1px solid #30465b;border-radius:5px;}
-    </style><div style="background:#091624;border:1px solid #30465b;border-left:4px solid #36c99a;padding:20px 24px;margin-bottom:16px;border-radius:6px;color:#e5edf5"><div style="font-size:11px;letter-spacing:3px;color:#75d8bc">CREIGHTON / QUANT SYSTEMS</div><div style="font-size:30px;font-weight:650">Market Maker <span style="font-size:14px;color:#75d8bc">V19.0</span></div><div style="font-size:12px;color:#a9bdcf">INSTITUTIONAL RESEARCH DESK · SIMULATION ONLY</div></div>""",unsafe_allow_html=True)
-    page=st.sidebar.radio('Market Maker workspace',['Unified quantitative trading terminal','Institutional trading desk','Institutional risk control center','Advanced order management system','Integrated algorithmic paper trading','Quantitative strategy development','Quantitative strategy optimization','Walk-forward optimization','Machine learning strategy construction','Multi-strategy portfolio optimization','Strategy stress testing and market regimes','Advanced quantitative research','Advanced market microstructure','Calibrated stochastic volatility','Advanced futures backtesting','Statistical strategy diagnostics','Institutional workstation','Order flow intelligence','Global market intelligence','Derivatives intelligence','Command center','Account backup & recovery','Order book & liquidity','Trading simulation','Avellaneda–Stoikov','Inventory & risk','Execution & costs','Historical backtesting','Adaptive & machine learning','Paper trading'],key='mm3_page')
+    </style><div style="background:#091624;border:1px solid #30465b;border-left:4px solid #36c99a;padding:20px 24px;margin-bottom:16px;border-radius:6px;color:#e5edf5"><div style="font-size:11px;letter-spacing:3px;color:#75d8bc">CREIGHTON / QUANT SYSTEMS</div><div style="font-size:30px;font-weight:650">Market Maker <span style="font-size:14px;color:#75d8bc">V20.0</span></div><div style="font-size:12px;color:#a9bdcf">INSTITUTIONAL RESEARCH DESK · SIMULATION ONLY</div></div>""",unsafe_allow_html=True)
+    page=st.sidebar.radio('Market Maker workspace',['Professional command center','Unified quantitative trading terminal','Institutional trading desk','Institutional risk control center','Advanced order management system','Integrated algorithmic paper trading','Quantitative strategy development','Quantitative strategy optimization','Walk-forward optimization','Machine learning strategy construction','Multi-strategy portfolio optimization','Strategy stress testing and market regimes','Advanced quantitative research','Advanced market microstructure','Calibrated stochastic volatility','Advanced futures backtesting','Statistical strategy diagnostics','Institutional workstation','Order flow intelligence','Global market intelligence','Derivatives intelligence','Command center','Account backup & recovery','Order book & liquidity','Trading simulation','Avellaneda–Stoikov','Inventory & risk','Execution & costs','Historical backtesting','Adaptive & machine learning','Paper trading'],key='mm3_page')
     if page!='Integrated algorithmic paper trading': st.session_state['algo184_running']=False
-    if page=='Unified quantitative trading terminal': unified19_ui()
+    if page!='Professional command center': st.session_state['pro20_running']=False
+    if page=='Professional command center': professional20_ui()
+    elif page=='Unified quantitative trading terminal': unified19_ui()
     elif page=='Institutional trading desk': desk15_ui()
     elif page=='Institutional risk control center': risk186_ui()
     elif page=='Advanced order management system': oms183_ui()
