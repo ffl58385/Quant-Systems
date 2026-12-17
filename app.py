@@ -13,16 +13,20 @@ st.markdown('''<style>
 scopes={'Market & equity research':'research','Quantitative trading':'trading'}
 files={'research':'quant_terminal.py','trading':'market_maker.py'}
 st.sidebar.markdown('### ◈ AXIOM')
-st.sidebar.caption('PRIVATE BETA / V26.0')
+st.sidebar.caption('PRIVATE BETA / V30.0')
 nav=st.sidebar.radio('Platform',['Overview',*scopes,'Account & access','Customer workspace'],key='axiom_nav')
 # Stop active schedulers when navigating away; never start on login.
 if nav!='Quantitative trading':
     for key in ('algo184_running','pro20_running'): st.session_state[key]=False
 if st.sidebar.button('Sign out · clear session',key='axiom_logout'):
+    if st.session_state.get("customer_token"):
+        from customer import api
+        try: api("POST","/logout")
+        except Exception: st.warning("Server session could not be revoked; it will expire."); st.stop()
     st.session_state.clear(); st.rerun()
 if nav in scopes and allowed(scopes[nav]):
     runpy.run_path(str(ROOT/files[scopes[nav]]),run_name='__main__'); st.stop()
-st.markdown('<div class="ax-nav">◈ AXIOM <small>QUANTITATIVE INTELLIGENCE / V26.0</small></div>',unsafe_allow_html=True)
+st.markdown('<div class="ax-nav">◈ AXIOM <small>QUANTITATIVE INTELLIGENCE / V30.0</small></div>',unsafe_allow_html=True)
 if nav=='Customer workspace':
     from customer import customer_ui
     customer_ui()

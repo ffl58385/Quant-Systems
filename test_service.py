@@ -23,3 +23,17 @@ def test_isolation():
         assert c.post('/feedback',headers=a,json={'message':'test'}).status_code==200
         assert c.post('/logout',headers=a).status_code==200
         assert c.get('/me',headers=a).status_code==401
+
+def test_privacy():
+    with TestClient(app) as c:
+        def user(email):
+            x={'email':email,'password':'long-test-password'}
+            assert c.post('/register',json={**x,'invite':'test-invite'}).status_code==201
+            return {'Authorization':'Bearer '+c.post('/login',json=x).json()['token']}
+        a=user('privacy-a@example.com'); b=user('privacy-b@example.com')
+        assert c.put('/preferences',headers=a,json={'display_name':'A'}).status_code==200
+        assert c.get('/preferences',headers=b).json()['display_name']==''
+        assert c.get('/account/export',headers=a).json()['preferences']['display_name']=='A'
+        assert c.delete('/account',headers=a).status_code==200
+        assert c.get('/me',headers=a).status_code==401
+        assert c.get('/me',headers=b).status_code==200

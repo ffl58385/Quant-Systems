@@ -1,4 +1,4 @@
-import os, requests, streamlit as st
+import os, json, requests, streamlit as st
 
 def api(method,path,body=None):
     url=os.getenv('AXIOM_API_URL','http://127.0.0.1:8000').rstrip('/')
@@ -18,6 +18,18 @@ def customer_ui():
             return
         u=api('GET','/me'); st.write(u['email']); st.caption('Beta access · Billing disabled')
         if st.button('Sign out of customer account'): api('POST','/logout'); st.session_state.pop('customer_token',None); st.rerun()
+        prefs=api('GET','/preferences')
+        with st.form('preferences'):
+            name=st.text_input('Display name',prefs['display_name'],max_chars=80)
+            interest=st.text_input('Research interests',prefs['research_interest'],max_chars=200)
+            if st.form_submit_button('Save preferences'):
+                api('PUT','/preferences',{'display_name':name,'research_interest':interest}); st.success('Saved')
+        if st.button('Prepare account data export'):
+            st.download_button('Download account data',json.dumps(api('GET','/account/export'),indent=2),'axiom-account.json','application/json')
+        with st.expander('Delete customer account'):
+            confirm=st.checkbox('Permanently delete my customer account and saved data')
+            if st.button('Delete account',disabled=not confirm):
+                api('DELETE','/account'); st.session_state.clear(); st.rerun()
         with st.form('watchlist'):
             symbols=st.text_area('Saved symbols, comma separated',','.join(api('GET','/watchlist')['symbols'])); save=st.form_submit_button('Save watchlist')
         if save: api('PUT','/watchlist',{'symbols':[s.strip() for s in symbols.split(',') if s.strip()]}); st.success('Saved')

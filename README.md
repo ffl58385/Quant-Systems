@@ -18,3 +18,6 @@ Run `pip install pytest httpx` and `python -m pytest -q test_service.py`. Tests 
 - Payment provider test integration, verified webhooks, subscription lifecycle, taxes and refunds. Pricing remains illustrative; billing disabled.
 - Regulatory and legal review, privacy policy and terms, brand clearance, model validation, end-to-end tests, customer beta and operational monitoring.
 - React/Next.js migration remains outstanding; Streamlit retained for compatibility.
+
+## V30 founder preparation increment
+Adds customer preferences, authenticated account data export and deletion, and attempts API session revocation on global logout. Existing research engines remain unchanged and gated separately. No commercial data or payment activation. `business/` contains formation checklist, launch gates, legal review brief, vendor inquiry, budget scenarios and beta interview script. All are working drafts, not filings or approvals. Run the same test command; two SQLite tests cover original behavior and new privacy endpoints. Deletion does not erase backups or separately exported trading data. Global logout blocks on API failure; customer workspace offers local session clearing. Production frontend, billing, worker and identity integration remain outstanding. Do not expose this build to public customers yet.

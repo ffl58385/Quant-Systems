@@ -7,13 +7,14 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
 engine=create_engine(os.getenv('DATABASE_URL','sqlite:///axiom.db'),pool_pre_ping=True)
-app=FastAPI(title='AXIOM V26 beta API')
+app=FastAPI(title='AXIOM V30 beta API')
 bearer=HTTPBearer(auto_error=False)
 
 def init():
     with engine.begin() as c:
         for sql in ["CREATE TABLE IF NOT EXISTS users (id VARCHAR(64) PRIMARY KEY,email VARCHAR(254) UNIQUE NOT NULL, salt VARCHAR(64) NOT NULL, digest VARCHAR(128) NOT NULL)","CREATE TABLE IF NOT EXISTS sessions (token VARCHAR(64) PRIMARY KEY, uid VARCHAR(64) NOT NULL REFERENCES users(id), expires BIGINT NOT NULL)","CREATE TABLE IF NOT EXISTS watchlists (uid VARCHAR(64) PRIMARY KEY REFERENCES users(id), symbols TEXT NOT NULL)","CREATE TABLE IF NOT EXISTS feedback (id VARCHAR(64) PRIMARY KEY,uid VARCHAR(64) NOT NULL REFERENCES users(id),message TEXT NOT NULL)"]:
             c.execute(text(sql))
+        c.execute(text("CREATE TABLE IF NOT EXISTS beta_settings (uid VARCHAR(64) PRIMARY KEY REFERENCES users(id), settings TEXT NOT NULL)"))
 @app.on_event('startup')
 def startup(): init()
 def digest(password,salt): return hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
@@ -34,7 +35,7 @@ def current(auth:HTTPAuthorizationCredentials=Depends(bearer)):
     if not row: raise HTTPException(401,'Session expired')
     return dict(row)
 @app.get('/health')
-def health(): return {'status':'ok','version':'26.0','mode':'private beta'}
+def health(): return {'status':'ok','version':'30.0','mode':'private beta'}
 @app.post('/register',status_code=201)
 def register(x:Registration):
     invite=os.getenv('BETA_INVITE','')
@@ -78,3 +79,29 @@ def save(x:Watchlist,u=Depends(current)):
 def feedback(x:Feedback,u=Depends(current)):
     with engine.begin() as c: c.execute(text('INSERT INTO feedback VALUES (:id,:uid,:message)'),dict(id=secrets.token_hex(16),uid=u['id'],message=x.message))
     return {'received':True}
+
+class Preferences(BaseModel):
+    display_name:str=Field(default='',max_length=80)
+    research_interest:str=Field(default='',max_length=200)
+@app.get('/preferences')
+def preferences(u=Depends(current)):
+    with engine.connect() as c:
+        row=c.execute(text('SELECT settings FROM beta_settings WHERE uid=:uid'),dict(uid=u['id'])).scalar()
+    return json.loads(row) if row else {'display_name':'','research_interest':''}
+@app.put('/preferences')
+def set_preferences(x:Preferences,u=Depends(current)):
+    with engine.begin() as c:
+        c.execute(text('INSERT INTO beta_settings VALUES (:uid,:settings) ON CONFLICT(uid) DO UPDATE SET settings=excluded.settings'),dict(uid=u['id'],settings=json.dumps(x.model_dump())))
+    return x.model_dump()
+@app.get('/account/export')
+def export_account(u=Depends(current)):
+    with engine.connect() as c:
+        messages=c.execute(text('SELECT message FROM feedback WHERE uid=:uid'),dict(uid=u['id'])).scalars().all()
+    return {'email':u['email'],'watchlist':watchlist(u),'preferences':preferences(u),'feedback':messages}
+@app.delete('/account')
+def delete_account(u=Depends(current)):
+    with engine.begin() as c:
+        for table in ('sessions','watchlists','feedback','beta_settings'):
+            c.execute(text(f'DELETE FROM {table} WHERE uid=:uid'),dict(uid=u['id']))
+        c.execute(text('DELETE FROM users WHERE id=:uid'),dict(uid=u['id']))
+    return {'deleted':True}
