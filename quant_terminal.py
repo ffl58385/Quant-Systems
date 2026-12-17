@@ -10,6 +10,20 @@ from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 # 1. WEBSITE CONFIGURATION
 # ==========================================
 
+from auth import require_access
+require_access("research")
+
+# V20.2: fail-closed shared-password gate, before any workspace or data retrieval.
+import hmac
+import time
+
+
+def require_terminal_access():
+    require_access("research")
+
+
+require_terminal_access()
+
 # V10 presentation layer (no changes to financial models).
 import plotly.io as pio
 from copy import deepcopy
@@ -18,7 +32,7 @@ terminal_template = deepcopy(pio.templates["plotly_dark"])
 terminal_template.layout.update(
     paper_bgcolor="#141A23", plot_bgcolor="#141A23",
     font=dict(family="Arial, sans-serif", color="#E6EBF2", size=12),
-    colorway=["#61A8FF", "#FFB547", "#36C99A", "#C49BFF", "#F47D80"],
+    colorway=["#61A8FF", "#48d8ae", "#36C99A", "#C49BFF", "#F47D80"],
     xaxis=dict(gridcolor="#27313D", zerolinecolor="#394553"),
     yaxis=dict(gridcolor="#27313D", zerolinecolor="#394553"),
     hoverlabel=dict(bgcolor="#1B2129", font_color="#E6EBF2"),
@@ -35,10 +49,10 @@ st.markdown("""
 [data-testid="stMetricValue"] {font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace;}
 [data-testid="stMetricLabel"] {letter-spacing: .035em;}
 [data-testid="stDataFrame"] {border: 1px solid #303945; border-radius: 4px;}
-[data-testid="stSidebar"] h1 {color: #FFB547; font-size: 1.35rem; letter-spacing: .08em;}
+[data-testid="stSidebar"] h1 {color: #48d8ae; font-size: 1.35rem; letter-spacing: .08em;}
 h1, h2, h3 {letter-spacing: -.025em;}
-.qt-kicker {color: #FFB547; font: 600 12px ui-monospace, monospace; letter-spacing: .14em; margin-bottom: .4rem;}
-.qt-rule {height: 2px; background: linear-gradient(90deg,#FFB547,#303945 45%); margin: .5rem 0 1.2rem;}
+.qt-kicker {color: #48d8ae; font: 600 12px ui-monospace, monospace; letter-spacing: .14em; margin-bottom: .4rem;}
+.qt-rule {height: 2px; background: linear-gradient(90deg,#48d8ae,#303945 45%); margin: .5rem 0 1.2rem;}
 [data-testid="stForm"] {background: #171C24; border-radius: 14px; padding: 1.1rem; border: 1px solid #303945;}
 [data-testid="stSidebar"] [role="radiogroup"] {gap: .35rem;}
 [data-testid="stSidebar"] [role="radiogroup"] label {padding: .35rem .5rem; border-radius: 7px;}
@@ -79,8 +93,8 @@ def qt_bar(data, title, horizontal=False, y_title=None):
                       showlegend=len(frame.columns)>1,yaxis_title=y_title)
     st.plotly_chart(fig,use_container_width=True,theme=None)
 
-st.sidebar.title("QUANT TERMINAL")
-st.sidebar.caption("Market Intelligence | V20.2")
+st.sidebar.title("AXIOM RESEARCH")
+st.sidebar.caption("Market Intelligence | V21.0")
 st.sidebar.markdown("**MARKET WORKSPACE**")
 
 ticker = st.sidebar.text_input(
@@ -102,8 +116,8 @@ show_ma = st.sidebar.checkbox(
     "Show Moving Averages", value=True
 )
 
-st.markdown('<div class="qt-kicker">RESEARCH WORKSTATION / V20.2</div>', unsafe_allow_html=True)
-st.title("Quant Terminal | Professional Edition")
+st.markdown('<div class="qt-kicker">RESEARCH WORKSTATION / V21.0</div>', unsafe_allow_html=True)
+st.title("AXIOM | Market & Equity Research")
 st.markdown('<div class="qt-rule"></div>', unsafe_allow_html=True)
 st.caption("Equity research · Quantitative analytics · Global economics")
 
@@ -162,7 +176,7 @@ def research_pdf20(symbol, body):
     def furniture(canvas, doc):
         w,h=A4
         canvas.setFillColor(colors.HexColor('#142338')); canvas.rect(0,h-39,w,39,fill=1,stroke=0)
-        canvas.setFillColor(colors.white); canvas.setFont('Helvetica-Bold',10); canvas.drawString(42,h-24,'QUANT TERMINAL  /  EQUITY RESEARCH')
+        canvas.setFillColor(colors.white); canvas.setFont('Helvetica-Bold',10); canvas.drawString(42,h-24,'AXIOM RESEARCH  /  EQUITY RESEARCH')
         canvas.setFillColor(colors.HexColor('#53657B')); canvas.setFont('Helvetica',8); canvas.drawString(42,25,'Independent research | Not investment advice'); canvas.drawRightString(w-42,25,str(doc.page))
     SimpleDocTemplate(buffer,pagesize=A4,leftMargin=42,rightMargin=42,topMargin=60,bottomMargin=45,title=f'{symbol} Equity Research',author='Quant Terminal').build(story,onFirstPage=furniture,onLaterPages=furniture)
     return buffer.getvalue()
@@ -1831,7 +1845,7 @@ if page16 == 'Macroeconomic Research':
                 a.metric('Latest observation', f'{shown.iloc[-1]:,.2f}')
                 b.metric('Observation date', shown.index[-1].strftime('%Y-%m-%d'))
                 c.metric('Frequency',frequency)
-                fig = go.Figure(go.Scatter(x=shown.index,y=shown.values,mode='lines',line=dict(color='#FFB547'),name=label))
+                fig = go.Figure(go.Scatter(x=shown.index,y=shown.values,mode='lines',line=dict(color='#48d8ae'),name=label))
                 if code == 'T10Y2Y' and mode == 'Level':
                     fig.add_hline(y=0,line_dash='dash')
                     st.caption('A negative spread indicates an inverted 10y–2y yield curve; inversion is not a guaranteed recession signal.')
@@ -1948,7 +1962,7 @@ if page16 == 'Econometrics & Forecasting':
                     qt_line(pd.DataFrame({'Actual':test,'Fixed-origin forecast':pred},index=test.index), 'Holdout forecast vs actual', y_title=source)
                     full=ARIMA(y.to_numpy(),order=order).fit(); fc=full.get_forecast(int(horizon)); ci=np.asarray(fc.conf_int())
                     out=pd.DataFrame({'Forecast':np.asarray(fc.predicted_mean),'Lower 95%':ci[:,0],'Upper 95%':ci[:,1]},index=pd.RangeIndex(1,int(horizon)+1,name='Future step'))
-                    fig=go.Figure(); fig.add_scatter(x=out.index,y=out['Upper 95%'],line=dict(width=0),showlegend=False); fig.add_scatter(x=out.index,y=out['Lower 95%'],fill='tonexty',fillcolor='rgba(97,168,255,0.18)',line=dict(width=0),name='95% prediction interval'); fig.add_scatter(x=out.index,y=out['Forecast'],name='Forecast',line=dict(color='#FFB547',width=3)); fig.update_layout(title='Forward forecast',xaxis_title='Future step',yaxis_title='Series units'); st.plotly_chart(fig,key='econ16_forecast'); st.dataframe(out)
+                    fig=go.Figure(); fig.add_scatter(x=out.index,y=out['Upper 95%'],line=dict(width=0),showlegend=False); fig.add_scatter(x=out.index,y=out['Lower 95%'],fill='tonexty',fillcolor='rgba(97,168,255,0.18)',line=dict(width=0),name='95% prediction interval'); fig.add_scatter(x=out.index,y=out['Forecast'],name='Forecast',line=dict(color='#48d8ae',width=3)); fig.update_layout(title='Forward forecast',xaxis_title='Future step',yaxis_title='Series units'); st.plotly_chart(fig,key='econ16_forecast'); st.dataframe(out)
                     st.dataframe(acorr_ljungbox(fit.resid,lags=[min(20,len(train)//4)],model_df=int(p+q),return_df=True))
                     if not fit.mle_retvals.get('converged',True) or not full.mle_retvals.get('converged',True): st.warning('Optimizer did not converge; do not rely on these estimates.')
                     st.download_button('Download ARIMA forecast',out.to_csv(),'arima_forecast.csv',key='econ12_arima_csv')
@@ -2175,7 +2189,7 @@ if page16 == 'Advanced Derivatives & Volatility':
                     fig=go.Figure()
                     for expiry,g in data.groupby('Expiry'):
                         g=g.sort_values('Strike'); fig.add_scatter(x=g.Strike,y=g['IV (%)'],name=expiry,mode='lines+markers',marker=dict(size=4))
-                    fig.add_vline(x=spot,line_dash='dash',line_color='#FFB547')
+                    fig.add_vline(x=spot,line_dash='dash',line_color='#48d8ae')
                     fig.update_layout(template='quant_terminal',height=420,margin=dict(l=20,r=20,t=20,b=20),xaxis_title='Strike ($)',yaxis_title='Vendor implied volatility (%)'); st.plotly_chart(fig,use_container_width=True,key='adv141_smile')
                     with st.expander('Filtered market quotes'):
                         st.dataframe(data)
@@ -2329,7 +2343,7 @@ if page16 == 'Automated Research Reports':
 st.divider()
 
 st.caption(
-    "QUANT TERMINAL V20.2 | "
+    "AXIOM RESEARCH V20.2 | "
     "Independent Financial Research Platform | "
     "Data provided through Yahoo Finance, FRED and optional SEC EDGAR"
 )

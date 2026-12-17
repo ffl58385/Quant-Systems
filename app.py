@@ -1,64 +1,56 @@
-import streamlit as st
+import time
 import runpy
 from pathlib import Path
-import time
-from auth import verify
-
-st.set_page_config(page_title='Quant Systems', page_icon='📈', layout='wide')
+import streamlit as st
+from auth import expected, verify, allowed
+st.set_page_config(page_title='AXIOM | Quantitative Intelligence',page_icon='◈',layout='wide')
 ROOT=Path(__file__).resolve().parent
-platforms={'Quant Terminal':('TERMINAL_PASSWORD','quant_terminal.py'), 'Market Maker':('MARKET_MAKER_PASSWORD','market_maker.py')}
-active=st.session_state.get('qs_active')
-if active in platforms:
-    if st.sidebar.button('Log out / Switch workstation', key='qs_logout'):
-        st.session_state.clear()
-        st.rerun()
-    runpy.run_path(str(ROOT/platforms[active][1]),run_name='__main__')
-    st.stop()
 st.markdown('''<style>
-.stApp {background:#091321;color:#eef3f9;}
-.block-container {max-width:1440px;padding:2.5rem 5vw 3rem;}
-[data-testid="stSidebar"]{display:none;}
-.qs-nav{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #344252;padding:12px 0 24px;gap:16px;flex-wrap:wrap;}
-.qs-brand{font-size:20px;font-weight:700;letter-spacing:.12em;color:#fff;}.qs-nav a{color:#b8c8db;text-decoration:none;font-size:13px;margin-left:22px;}
-.qs-hero{position:relative;overflow:hidden;padding:85px 0 75px;border-bottom:1px solid #344252;background:radial-gradient(ellipse at 85% 50%,#183b55 0%,transparent 60%);}
-.qs-hero svg{position:absolute;right:0;top:0;width:55%;height:100%;opacity:.45;pointer-events:none;}.qs-hero-copy{position:relative;max-width:760px;}
-.qs-kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#9bb9d1;font-weight:600;}
-.qs-hero h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(42px,6vw,84px);line-height:1.04;letter-spacing:-.045em;color:#f5f7fa;margin:22px 0;}.qs-hero p{font-size:18px;line-height:1.7;color:#b9c9d9;max-width:570px;}
-.qs-section{padding:35px 0 12px;}.qs-section h2{font-family:Georgia,serif;font-size:36px;font-weight:400;color:#f5f7fa;}
-.qs-card{min-height:235px;padding:26px 12px 10px;}.qs-card h3{font-family:Georgia,serif;font-size:32px;color:#f5f7fa;font-weight:400;margin:18px 0 10px;}.qs-card p{color:#b9c9d9;line-height:1.65;}.qs-card small{color:#a9bbce;letter-spacing:.1em;}.qs-card .tag{font-size:12px;letter-spacing:.16em;font-weight:700;}
-[data-testid="stVerticalBlockBorderWrapper"]{border-color:#344252!important;background:#101f30;border-radius:3px!important;}
-.stButton button,.stFormSubmitButton button{background:#e5edf5;color:#102033;border:1px solid #e5edf5;border-radius:2px;font-weight:600;min-height:48px;}.stButton button:hover,.stFormSubmitButton button:hover{background:#b9d0e4;color:#091321;border-color:#b9d0e4;}
-[data-testid="stForm"]{background:#101f30;padding:1.4rem;border-radius:3px;}
-.qs-footer{margin-top:50px;padding:28px 0;border-top:1px solid #344252;color:#a9bbce;font-size:13px;line-height:1.8;}.qs-footer strong{color:#eef3f9;}
-@media(max-width:700px){.qs-hero{padding:48px 0;}.qs-hero svg{opacity:.18;width:100%;}.qs-card{min-height:0;}.qs-nav a{margin-left:0;margin-right:15px;}}
-</style>
-<div class="qs-nav"><div class="qs-brand">CREIGHTON <span style="color:#8faec8">/</span> QUANT SYSTEMS</div><div><a href="#platforms">Platforms</a><a href="#research">Research</a></div></div>
-<div class="qs-hero"><svg viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#527b99" stroke-width=".6"/></pattern></defs><rect width="600" height="360" fill="url(#grid)"/><g fill="none" stroke="#8fb9d6" stroke-width="1.5"><path d="M0 290L55 260 90 280 140 210 190 235 240 155 285 190 330 110 380 145 430 65 480 100 550 35 600 50"/><path d="M0 330Q140 110 260 240T600 55" opacity=".55"/><path d="M0 310Q150 350 300 170T600 120" opacity=".4"/></g></svg><div class="qs-hero-copy"><div class="qs-kicker">Independent quantitative research</div><h1>Intelligence through<br>quantitative research.</h1><p>Exploring financial markets through rigorous analysis, statistical modeling and systematic trading research.</p><div class="qs-kicker">Research &nbsp; / &nbsp; Analytics &nbsp; / &nbsp; Simulation</div></div></div>
-<div class="qs-section" id="platforms"><div class="qs-kicker">01 / Our platforms</div><h2>Two disciplines. One research environment.</h2></div>
-''',unsafe_allow_html=True)
-cols=st.columns(2)
-for col,(name,version,accent,desc,features) in zip(cols,[('Quant Terminal','V20.2','#e4bd78','Financial intelligence for fundamental and quantitative research.','Equity research · Valuation · Econometrics · Portfolio analytics'),('Market Maker','V10.0','#69d6b0','Systematic trading research and market microstructure simulation.','Order books · Execution · Machine learning · Paper trading')]):
-    with col:
+.stApp{background:#080d15;color:#e6edf6}.block-container{max-width:1500px;padding-top:2rem;padding-bottom:3rem}
+[data-testid="stSidebar"]{border-right:1px solid #263448} [data-testid="stMetric"]{background:#111b28;border:1px solid #263448;padding:14px;border-radius:8px}
+.ax-nav{font-size:24px;font-weight:750;letter-spacing:.12em;border-bottom:1px solid #263448;padding:0 0 18px}.ax-nav small{font-size:11px;color:#8da4b9;letter-spacing:.14em}.ax-hero{padding:58px 30px;background:radial-gradient(ellipse at 90% 15%,#163e3c,transparent 65%),#0e1724;border:1px solid #263448;border-radius:12px;margin:20px 0}.ax-hero h1{font-size:clamp(36px,5vw,68px);line-height:1.05;letter-spacing:-.045em;max-width:900px}.ax-hero p{color:#a9bdd0;font-size:18px;max-width:720px}.ax-kicker{color:#48d8ae;font-size:12px;letter-spacing:.16em;font-weight:700}.stButton button{border-radius:7px}.ax-foot{color:#8da4b9;border-top:1px solid #263448;margin-top:30px;padding-top:20px;font-size:13px}
+</style>''',unsafe_allow_html=True)
+scopes={'Market & equity research':'research','Quantitative trading':'trading'}
+files={'research':'quant_terminal.py','trading':'market_maker.py'}
+st.sidebar.markdown('### ◈ AXIOM')
+st.sidebar.caption('PRIVATE BETA / V21.0')
+nav=st.sidebar.radio('Platform',['Overview',*scopes,'Account & access'],key='axiom_nav')
+# Stop active schedulers when navigating away; never start on login.
+if nav!='Quantitative trading':
+    for key in ('algo184_running','pro20_running'): st.session_state[key]=False
+if st.sidebar.button('Sign out · clear session',key='axiom_logout'):
+    st.session_state.clear(); st.rerun()
+if nav in scopes and allowed(scopes[nav]):
+    runpy.run_path(str(ROOT/files[scopes[nav]]),run_name='__main__'); st.stop()
+st.markdown('<div class="ax-nav">◈ AXIOM <small>QUANTITATIVE INTELLIGENCE / V21.0</small></div>',unsafe_allow_html=True)
+if nav=='Overview':
+    st.markdown('''<div class="ax-hero"><div class="ax-kicker">PRIVATE BETA · RESEARCH & SIMULATION</div><h1>Institutional intelligence.<br>Independent research.</h1><p>Analyze markets, develop systematic strategies, construct portfolios and evaluate risk in one quantitative workstation.</p></div>''',unsafe_allow_html=True)
+    cols=st.columns(3)
+    for col,(title,desc) in zip(cols,[('Markets & intelligence','Equity fundamentals, valuation, financial news and global economics.'),('Quant & strategies','Stochastic models, machine learning, backtesting and optimization.'),('Portfolio & execution','Portfolio allocation, risk analytics and simulated order management.')]):
+        with col:
+            with st.container(border=True): st.subheader(title); st.write(desc)
+    st.subheader('Platform access'); st.write('Select a workspace in the sidebar to unlock it using your existing private beta password.')
+    st.subheader('Proposed subscription plans')
+    for col,(name,price,desc) in zip(st.columns(3),[('Explorer','$0','Basic market research'),('Professional','$29 / month','Advanced analytics and simulation'),('Quant','$79 / month','Quantitative models and strategy research')]):
+        with col:
+            with st.container(border=True): st.caption(name); st.subheader(price); st.write(desc)
+    st.caption('Concept pricing only. Registration, billing and plan entitlements are not enabled.')
+else:
+    st.title('Account & access' if nav=='Account & access' else nav)
+    for label,scope in scopes.items():
+        if nav!='Account & access' and scope!=scopes[nav]: continue
         with st.container(border=True):
-            st.markdown(f'<div class="qs-card" style="border-top:3px solid {accent}"><div class="tag" style="color:{accent}">PRIVATE WORKSTATION / {version}</div><h3>{name}</h3><p>{desc}</p><small>{features}</small></div>',unsafe_allow_html=True)
-            if st.button('Access '+name+'  →',key='select_'+name,use_container_width=True):
-                st.session_state['qs_selected']=name
-selected=st.session_state.get('qs_selected')
-if selected in platforms:
-    st.subheader(selected+' — Secure access')
-    try: expected=st.secrets[platforms[selected][0]]
-    except Exception: expected=None
-    if not isinstance(expected,str) or not expected:
-        st.error('Access is not configured. Contact the administrator.'); st.stop()
-    with st.form('qs_login_'+selected,clear_on_submit=True):
-        entered=st.text_input('Password',type='password')
-        submitted=st.form_submit_button('Unlock workstation')
-    if submitted:
-        now=time.monotonic()
-        if now < st.session_state.get('qs_retry',0): st.error('Please wait before retrying.')
-        elif verify(entered,expected):
-            st.session_state.clear(); st.session_state['qs_active']=selected; st.rerun()
-        else:
-            st.session_state['qs_retry']=now+2; st.error('Incorrect password.')
-
-st.markdown('''<div class="qs-section" id="research"><div class="qs-kicker">02 / Research philosophy</div><h2>Evidence before conviction.</h2><p style="color:#b9c9d9;max-width:740px;line-height:1.8">A personal research environment for studying financial markets, testing hypotheses and evaluating quantitative models. Built around transparent assumptions, reproducible analysis and disciplined risk evaluation.</p></div><div class="qs-footer"><strong>CREIGHTON / QUANT SYSTEMS</strong></div>''',unsafe_allow_html=True)
+            st.subheader(label)
+            if allowed(scope): st.success('Unlocked for this session'); continue
+            secret=expected(scope)
+            if secret is None: st.warning('Access not configured. Contact the administrator.'); continue
+            with st.form('axiom_login_'+scope,clear_on_submit=True):
+                password=st.text_input('Workspace password',type='password'); submit=st.form_submit_button('Unlock workspace')
+            if submit:
+                now=time.monotonic()
+                if now<st.session_state.get('axiom_retry',0): st.error('Wait before retrying.')
+                elif verify(password,secret):
+                    st.session_state['axiom_access']=list(set(st.session_state.get('axiom_access',[]))|{scope}); st.rerun()
+                else: st.session_state['axiom_retry']=now+2; st.error('Incorrect password.')
+    st.caption('Shared-secret private beta access. Sign out clears session data; download trading backups first.')
+st.markdown('<div class="ax-foot">AXIOM · Independent research prototype · No real-money execution. Data may be delayed. Not investment advice. Commercial data rights and production security have not been validated.</div>',unsafe_allow_html=True)
