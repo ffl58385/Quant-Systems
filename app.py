@@ -13,8 +13,9 @@ st.markdown('''<style>
 scopes={'Market & equity research':'research','Quantitative trading':'trading'}
 files={'research':'quant_terminal.py','trading':'market_maker.py'}
 st.sidebar.markdown('### ◈ AXIOM')
-st.sidebar.caption('PRIVATE BETA / V30.0')
-nav=st.sidebar.radio('Platform',['Overview',*scopes,'Account & access','Customer workspace'],key='axiom_nav')
+st.sidebar.caption('UNIVERSAL ACCESS / V31.0')
+if st.session_state.pop('axiom_go_customer',False): st.session_state['axiom_nav']='Customer workspace'
+nav=st.sidebar.radio('Platform',['Overview',*scopes,'Account & access','Customer workspace','About AXIOM','Support AXIOM','Privacy & transparency'],key='axiom_nav')
 # Stop active schedulers when navigating away; never start on login.
 if nav!='Quantitative trading':
     for key in ('algo184_running','pro20_running'): st.session_state[key]=False
@@ -26,22 +27,32 @@ if st.sidebar.button('Sign out · clear session',key='axiom_logout'):
     st.session_state.clear(); st.rerun()
 if nav in scopes and allowed(scopes[nav]):
     runpy.run_path(str(ROOT/files[scopes[nav]]),run_name='__main__'); st.stop()
-st.markdown('<div class="ax-nav">◈ AXIOM <small>QUANTITATIVE INTELLIGENCE / V30.0</small></div>',unsafe_allow_html=True)
+st.markdown('<div class="ax-nav">◈ AXIOM <small>QUANTITATIVE INTELLIGENCE / V31.0</small></div>',unsafe_allow_html=True)
 if nav=='Customer workspace':
     from customer import customer_ui
     customer_ui()
 elif nav=='Overview':
-    st.markdown('''<div class="ax-hero"><div class="ax-kicker">PRIVATE BETA · RESEARCH & SIMULATION</div><h1>Institutional intelligence.<br>Independent research.</h1><p>Analyze markets, develop systematic strategies, construct portfolios and evaluate risk in one quantitative workstation.</p></div>''',unsafe_allow_html=True)
+    st.markdown('''<div class="ax-hero"><div class="ax-kicker">UNIVERSAL ACCESS · RESEARCH & SIMULATION</div><h1>Financial intelligence.<br>Without barriers.</h1><p>Analyze markets, develop systematic strategies, construct portfolios and evaluate risk in one quantitative workstation.</p></div>''',unsafe_allow_html=True)
     cols=st.columns(3)
     for col,(title,desc) in zip(cols,[('Markets & intelligence','Equity fundamentals, valuation, financial news and global economics.'),('Quant & strategies','Stochastic models, machine learning, backtesting and optimization.'),('Portfolio & execution','Portfolio allocation, risk analytics and simulated order management.')]):
         with col:
             with st.container(border=True): st.subheader(title); st.write(desc)
-    st.subheader('Platform access'); st.write('Select a workspace in the sidebar to unlock it using your existing private beta password.')
-    st.subheader('Proposed subscription plans')
-    for col,(name,price,desc) in zip(st.columns(3),[('Explorer','$0','Basic market research'),('Professional','$29 / month','Advanced analytics and simulation'),('Quant','$79 / month','Quantitative models and strategy research')]):
-        with col:
-            with st.container(border=True): st.caption(name); st.subheader(price); st.write(desc)
-    st.caption('Concept pricing only. Registration, billing and plan entitlements are not enabled.')
+    st.subheader('Free for everyone')
+    st.write('No subscriptions, premium tiers or credit card. All research tools have the same access policy.')
+    st.info('Currently in controlled beta. Create a free account in Customer workspace. Research access opens after operator approval of data rights and security.')
+    if st.button('Create free account'):
+        st.session_state['axiom_go_customer']=True; st.rerun()
+elif nav=='About AXIOM':
+    st.title('About AXIOM'); st.write('Our mission is to make quantitative financial research accessible regardless of financial resources.')
+    st.write('An independent founder-led project originating in Omaha, Nebraska. Company formation and brand clearance are pending.')
+    st.subheader('Our founder'); st.write('A finance and economics student developing accessible research and simulation tools.')
+elif nav=='Support AXIOM':
+    st.title('Support free financial research'); st.write('Voluntary contributions, research partnerships and sponsorships may help fund infrastructure. Support never changes feature access.')
+    st.info('No donations are being collected yet. Use customer feedback to express interest in supporting the project.')
+elif nav=='Privacy & transparency':
+    st.title('Privacy & transparency'); st.write('Accounts store email, salted password hashes, session token hashes, preferences, watchlists and feedback. Account export and deletion are available in Customer workspace.')
+    st.write('Trading records are session-based; exported files and backups are not erased by account deletion. Data providers may receive market-data requests. No payment collection or real-money execution.')
+    st.warning('Draft transparency notice, not a finalized privacy policy. Public launch requires licensing, security and legal review.')
 else:
     st.title('Account & access' if nav=='Account & access' else nav)
     for label,scope in scopes.items():
@@ -59,5 +70,5 @@ else:
                 elif verify(password,secret):
                     st.session_state['axiom_access']=list(set(st.session_state.get('axiom_access',[]))|{scope}); st.rerun()
                 else: st.session_state['axiom_retry']=now+2; st.error('Incorrect password.')
-    st.caption('Shared-secret private beta access. Sign out clears session data; download trading backups first.')
+    st.caption('Legacy administrator access during beta. Sign out clears session data; download trading backups first.')
 st.markdown('<div class="ax-foot">AXIOM · Independent research prototype · No real-money execution. Data may be delayed. Not investment advice. Commercial data rights and production security have not been validated.</div>',unsafe_allow_html=True)

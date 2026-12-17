@@ -1,0 +1,2 @@
+# Customer discovery script
+What do you use for market research today? What task takes the most time? Show how you currently perform it. Which data and models are essential? What would make you trust a new platform? Try a synthetic-data research task and explain where you get stuck. What would you pay, if anything, and why? Ask permission before recording or storing identifiable feedback. Do not promise returns or solicit deposits.

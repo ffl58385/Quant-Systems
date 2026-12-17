@@ -7,7 +7,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
 engine=create_engine(os.getenv('DATABASE_URL','sqlite:///axiom.db'),pool_pre_ping=True)
-app=FastAPI(title='AXIOM V30 beta API')
+app=FastAPI(title='AXIOM V31 universal access API')
 bearer=HTTPBearer(auto_error=False)
 
 def init():
@@ -23,7 +23,7 @@ class Credentials(BaseModel):
     email:str=Field(max_length=254)
     password:str=Field(min_length=12,max_length=128)
 class Registration(Credentials):
-    invite:str=Field(max_length=256)
+    invite:str=Field(default="",max_length=256)
 class Watchlist(BaseModel):
     symbols:list[str]=Field(max_length=50)
 class Feedback(BaseModel):
@@ -35,11 +35,11 @@ def current(auth:HTTPAuthorizationCredentials=Depends(bearer)):
     if not row: raise HTTPException(401,'Session expired')
     return dict(row)
 @app.get('/health')
-def health(): return {'status':'ok','version':'30.0','mode':'private beta'}
+def health(): return {'status':'ok','version':'31.0','mode':'private beta'}
 @app.post('/register',status_code=201)
 def register(x:Registration):
     invite=os.getenv('BETA_INVITE','')
-    if not invite or not hmac.compare_digest(invite.encode(),x.invite.encode()): raise HTTPException(403,'Invitation required')
+    if os.getenv('AXIOM_OPEN_REGISTRATION','0') != '1' and (not invite or not hmac.compare_digest(invite.encode(),x.invite.encode())): raise HTTPException(403,'Invitation required')
     email=x.email.strip().lower()
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email): raise HTTPException(400,'Invalid email')
     salt=secrets.token_hex(16)
@@ -64,7 +64,7 @@ def logout(auth:HTTPAuthorizationCredentials=Depends(bearer)):
         with engine.begin() as c: c.execute(text('DELETE FROM sessions WHERE token=:t'),dict(t=tokenhash(auth.credentials)))
     return {'ok':True}
 @app.get('/me')
-def me(u=Depends(current)): return {**u,'plan':'Beta','billing_enabled':False}
+def me(u=Depends(current)): return {**u,'plan':'Universal access','billing_enabled':False}
 @app.get('/watchlist')
 def watchlist(u=Depends(current)):
     with engine.connect() as c: row=c.execute(text('SELECT symbols FROM watchlists WHERE uid=:uid'),dict(uid=u['id'])).scalar()

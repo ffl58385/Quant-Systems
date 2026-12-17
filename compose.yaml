@@ -16,7 +16,8 @@ services:
     command: [uvicorn, service:app, --host, 0.0.0.0, --port, '8000']
     environment:
       DATABASE_URL: postgresql+psycopg://axiom:${DB_PASSWORD}@db/axiom
-      BETA_INVITE: ${BETA_INVITE:?Set BETA_INVITE}
+      BETA_INVITE: ${BETA_INVITE:-}
+      AXIOM_OPEN_REGISTRATION: ${AXIOM_OPEN_REGISTRATION:-0}
     depends_on:
       db:
         condition: service_healthy
@@ -24,6 +25,7 @@ services:
     build: .
     environment:
       AXIOM_API_URL: http://api:8000
+      AXIOM_FREE_RESEARCH: ${AXIOM_FREE_RESEARCH:-0}
     ports: ['127.0.0.1:8501:8501']
     depends_on: [api]
 volumes:

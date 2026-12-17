@@ -37,3 +37,12 @@ def test_privacy():
         assert c.delete('/account',headers=a).status_code==200
         assert c.get('/me',headers=a).status_code==401
         assert c.get('/me',headers=b).status_code==200
+
+def test_universal_registration(monkeypatch):
+    monkeypatch.setenv('AXIOM_OPEN_REGISTRATION','1')
+    with TestClient(app) as c:
+        x={'email':'free@example.com','password':'long-test-password'}
+        assert c.post('/register',json=x).status_code==201
+        h={'Authorization':'Bearer '+c.post('/login',json=x).json()['token']}
+        assert c.get('/me',headers=h).json()['plan']=='Universal access'
+        assert c.get('/me',headers=h).json()['billing_enabled'] is False

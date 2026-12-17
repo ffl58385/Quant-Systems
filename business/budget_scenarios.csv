@@ -1,0 +1,4 @@
+scenario,active_users,voluntary_supporters,average_support_usd,sponsorship_usd,monthly_funding_usd,assumed_monthly_cost_usd,surplus_usd
+pilot,100,3,5,0,15,100,-85
+small,1000,30,5,100,250,300,-50
+growth,10000,300,5,1000,2500,2000,500
