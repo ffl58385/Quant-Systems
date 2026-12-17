@@ -94,7 +94,7 @@ def qt_bar(data, title, horizontal=False, y_title=None):
     st.plotly_chart(fig,use_container_width=True,theme=None)
 
 st.sidebar.title("AXIOM RESEARCH")
-st.sidebar.caption("Market Intelligence | V21.0")
+st.sidebar.caption("Market Intelligence | V37.0")
 st.sidebar.markdown("**MARKET WORKSPACE**")
 
 ticker = st.sidebar.text_input(
@@ -116,7 +116,7 @@ show_ma = st.sidebar.checkbox(
     "Show Moving Averages", value=True
 )
 
-st.markdown('<div class="qt-kicker">RESEARCH WORKSTATION / V21.0</div>', unsafe_allow_html=True)
+st.markdown('<div class="qt-kicker">RESEARCH WORKSTATION / V37.0</div>', unsafe_allow_html=True)
 st.title("AXIOM | Market & Equity Research")
 st.markdown('<div class="qt-rule"></div>', unsafe_allow_html=True)
 st.caption("Equity research · Quantitative analytics · Global economics")
@@ -127,8 +127,9 @@ with st.sidebar.expander("Research module guide"):
 st.sidebar.caption("Research use only · Quotes may be delayed")
 
 groups16 = {'Home': ['Research dashboard'], 'Markets': ['Overview', 'Market Intelligence', 'Financial News', 'Quantitative Research', 'Historical Data'], 'Equity research': ['Fundamental Analysis', 'DCF Valuation', 'Comparable Companies', 'Automated Research Reports'], 'Portfolio & trading': ['Portfolio Optimization', 'Monte Carlo & Risk', 'Options & Derivatives', 'Algorithmic Trading & Backtesting'], 'Personal': ['Personal Dashboard'], 'Economics & data science': ['Macroeconomic Research', 'Econometrics & Forecasting', 'Machine Learning & Factor Investing'], 'Advanced derivatives': ['Advanced Derivatives & Volatility']}
-section16 = st.sidebar.radio("Workspace", list(groups16), key="workspace16")
-page16 = st.sidebar.radio("Research tool", groups16[section16], key="page16_"+section16)
+section16, page16 = st.session_state.get('v37_route', ('Home','Research dashboard'))
+if section16 not in groups16 or page16 not in groups16[section16]:
+    section16, page16 = 'Home','Research dashboard'
 st.sidebar.caption("Select a workspace and research tool above.")
 st.markdown(f'<div class="qt-path">{section16.upper()} / {page16.upper()}</div>', unsafe_allow_html=True)
 
