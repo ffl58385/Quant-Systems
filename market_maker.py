@@ -707,10 +707,408 @@ def recovery_ui():
         except Exception as exc: st.error(str(exc))
 
 
+def institutional_ui():
+    st.header('Institutional trading workstation')
+    st.caption('MARKET MICROSTRUCTURE / EXECUTION / RISK • Read-only research')
+    a,b,c=st.columns([1,1,1])
+    asset=a.selectbox('Instrument',list(PRODUCTS),key='desk_asset')
+    mode=b.selectbox('Feed',['Synthetic demonstration','Coinbase snapshot'],key='desk_mode')
+    if c.button('Refresh snapshot',key='desk_refresh'): fetch_book.clear()
+    try:
+        if mode=='Coinbase snapshot': bids,asks,stamp,seq=fetch_book(asset)
+        else:
+            bids,asks=synthetic({'BTC/USD':95000.,'ETH/USD':3500.,'SOL/USD':150.}[asset],5,40,42); stamp='Synthetic'; seq='Demo'
+    except Exception as exc:
+        st.error('Market feed unavailable: '+str(exc)); return
+    mid=(bids[0][0]+asks[0][0])/2
+    bb,aa=bids[0][0],asks[0][0]
+    depth_b=sum(q for _,q in bids[:20]); depth_a=sum(q for _,q in asks[:20])
+    st.caption(f'{mode} | Retrieved: {stamp} | Sequence: {seq} | Manual refresh')
+    for col,(name,val) in zip(st.columns(5),[('Mid',f'${mid:,.2f}'),('Bid',f'{bb:,.2f}'),('Ask',f'{aa:,.2f}'),('Spread',f'{(aa-bb)/mid*10000:.2f} bps'),('Depth imbalance',f'{(depth_b-depth_a)/(depth_b+depth_a):+.1%}')]): col.metric(name,val)
+    def style(fig,height=330):
+        fig.update_layout(template='plotly_dark',paper_bgcolor='#0b1420',plot_bgcolor='#0b1420',height=height,margin=dict(l=12,r=12,t=35,b=15),font=dict(size=11,color='#c7d5e3'),legend=dict(orientation='h'),hovermode='closest',title_font=dict(size=14))
+        fig.update_xaxes(gridcolor='#26394b',zerolinecolor='#26394b')
+        fig.update_yaxes(gridcolor='#26394b',zerolinecolor='#26394b')
+        return fig
+    left,right=st.columns([1,1])
+    with left:
+        st.subheader('01 / Liquidity depth')
+        fig=go.Figure()
+        for rows,name,color in [(bids,'Bid','#28c9a0'),(asks,'Ask','#f47780')]:
+            p,q=zip(*rows[:40]); fig.add_scatter(x=p,y=np.cumsum(q),name=name,line=dict(color=color),fill='tozeroy',mode='lines')
+        st.plotly_chart(style(fig),use_container_width=True)
+    with right:
+        st.subheader('02 / Order book ladder')
+        ladder=pd.DataFrame({'Bid size':[q for p,q in bids[:15]],'Bid':[p for p,q in bids[:15]],'Ask':[p for p,q in asks[:15]],'Ask size':[q for p,q in asks[:15]]})
+        st.dataframe(ladder.style.format('{:,.4f}',na_rep='—').set_properties(subset=['Bid','Bid size'],**{'color':'#168b70'}).set_properties(subset=['Ask','Ask size'],**{'color':'#d85b69'}).background_gradient(subset=['Bid size'],cmap='Greens').background_gradient(subset=['Ask size'],cmap='Reds'),hide_index=True,use_container_width=True,height=330)
+    left,right=st.columns(2)
+    with left:
+        st.subheader('03 / Execution cost surface')
+        quantities=np.geomspace(.001,max(.002,min(depth_a,depth_b)),25)
+        fee=np.linspace(0,20,20)
+        costs=[]
+        for q in quantities:
+            filled,_,slip,_=execution(asks,q,mid,'Buy'); costs.append(slip if filled>=q*(1-1e-9) else np.nan)
+        z=np.asarray(costs)[None,:]+fee[:,None]
+        fig=go.Figure(go.Surface(x=quantities,y=fee,z=z,colorscale='Viridis',colorbar=dict(title='bps')))
+        fig.update_layout(scene=dict(xaxis_title='Quantity',yaxis_title='Fee (bps)',zaxis_title='Cost (bps)'))
+        st.plotly_chart(style(fig,380),use_container_width=True)
+        st.caption('Snapshot-based buy slippage plus hypothetical fee; not an implied volatility surface.')
+    with right:
+        st.subheader('04 / Illustrative volatility surface')
+        strikes=np.linspace(.7,1.3,35); days=np.array([7,14,30,60,90,180,365]); x,y=np.meshgrid(strikes,days)
+        z=100*(.45+.35*(np.log(x)**2)-.12*np.log(x)+.08*np.exp(-y/45))
+        fig=go.Figure(go.Surface(x=x,y=y,z=z,colorscale='Viridis',colorbar=dict(title='IV %')))
+        fig.update_layout(scene=dict(xaxis_title='Strike / spot',yaxis_title='Days',zaxis_title='IV %'))
+        st.plotly_chart(style(fig,380),use_container_width=True)
+        st.caption('Synthetic smile and term structure; not exchange option quotes or calibrated implied volatility.')
+    st.subheader('05 / Global market session clock')
+    from zoneinfo import ZoneInfo
+    cities=[('New York',40.71,-74.0,'America/New_York'),('London',51.5,-.12,'Europe/London'),('Tokyo',35.68,139.69,'Asia/Tokyo'),('Singapore',1.35,103.82,'Asia/Singapore'),('Chicago',41.88,-87.63,'America/Chicago')]
+    now=datetime.now(timezone.utc)
+    fig=go.Figure(go.Scattergeo(lat=[r[1] for r in cities],lon=[r[2] for r in cities],text=[r[0]+' • '+now.astimezone(ZoneInfo(r[3])).strftime('%H:%M %Z') for r in cities],mode='markers+text',textposition='top center',marker=dict(size=9,color='#28c9a0')))
+    fig.update_geos(showland=True,landcolor='#20364a',showocean=True,oceancolor='#0b1420',bgcolor='#0b1420',showcountries=True,countrycolor='#415467')
+    st.plotly_chart(style(fig,330),use_container_width=True)
+    st.caption('Local clocks at financial centers; not live capital flows or exchange opening status. Crypto trades around the clock.')
+    st.subheader('06 / Virtual portfolio')
+    account=st.session_state.get('mm9_account')
+    if account and account.get('mid') is not None:
+        equity=account['cash']+account['inventory']*account['mid']
+        for col,(label,value) in zip(st.columns(4),[('Account',account['asset']),('Equity',f'${equity:,.2f}'),('Cash',f'${account["cash"]:,.2f}'),('Inventory',f'{account["inventory"]:.6f}')]): col.metric(label,value)
+        st.caption('Last paper account mark; not updated by this read-only workstation.')
+        if account.get('trades'): st.dataframe(pd.DataFrame(account['trades']).tail(20),use_container_width=True)
+    else: st.info('Initialize and advance a virtual account in Paper trading to see account analytics here.')
+
+
+def option_greeks(s,k,t,r,q,v,side):
+    if min(s,k,t,v)<=0: raise ValueError('Positive spot, strike, time and volatility required')
+    cdf=lambda x: .5*(1+math.erf(x/math.sqrt(2)))
+    d1=(math.log(s/k)+(r-q+v*v/2)*t)/(v*math.sqrt(t)); d2=d1-v*math.sqrt(t)
+    pdf=math.exp(-d1*d1/2)/math.sqrt(2*math.pi); a=math.exp(-q*t); b=math.exp(-r*t)
+    sign=1 if side=='Call' else -1
+    price=sign*(s*a*cdf(sign*d1)-k*b*cdf(sign*d2))
+    delta=sign*a*cdf(sign*d1); gamma=a*pdf/(s*v*math.sqrt(t)); vega=s*a*pdf*math.sqrt(t)/100
+    theta=(-s*a*pdf*v/(2*math.sqrt(t))-sign*r*k*b*cdf(sign*d2)+sign*q*s*a*cdf(sign*d1))/365
+    rho=sign*k*t*b*cdf(sign*d2)/100
+    return price,delta,gamma,vega,theta,rho
+
+@st.cache_data(ttl=300,show_spinner=False)
+def derivatives_data(symbol,count):
+    import yfinance as yf
+    ticker=yf.Ticker(symbol); hist=ticker.history(period='5d',auto_adjust=False)
+    spot=float(hist['Close'].dropna().iloc[-1]); stamp=str(hist.index[-1]); frames=[]; errors=[]
+    for expiry in ticker.options[:count]:
+        try:
+            chain=ticker.option_chain(expiry)
+            for side,raw in [('Call',chain.calls),('Put',chain.puts)]:
+                d=raw.copy(); d['side']=side; d['expiry']=expiry; frames.append(d)
+        except Exception as exc: errors.append(f'{expiry}: {exc}')
+    if not frames: raise ValueError('No options chains returned')
+    return spot,stamp,pd.concat(frames,ignore_index=True),errors
+
+def derivatives_ui():
+    st.header('Derivatives intelligence | Options & volatility')
+    st.caption('Yahoo Finance listed US equity / ETF options. Crypto exposure via ETF options, not direct crypto options. Quotes may be delayed or stale.')
+    c=st.columns(4); symbol=c[0].text_input('Ticker','IBIT',key='mm12_symbol').strip().upper(); count=c[1].slider('Expirations',1,12,5); rate=c[2].number_input('Risk-free rate (%)',-5.,25.,4.); div=c[3].number_input('Dividend yield (%)',0.,30.,0.)
+    if st.button('Load options chains',key='mm12_load'):
+        try: st.session_state['mm12_data']=(symbol,count,derivatives_data(symbol,count))
+        except Exception as exc: st.session_state.pop('mm12_data',None); st.error(f'Options data unavailable: {exc}')
+    saved=st.session_state.get('mm12_data')
+    if not saved or saved[:2]!=(symbol,count): st.info('Load a chain to begin.'); return
+    spot,stamp,d,errors=saved[2]; d=d.copy()
+    if not np.isfinite(spot) or spot<=0: st.error('Invalid underlying price'); return
+    for e in errors: st.warning(e)
+    st.caption(f'{symbol} underlying close: {spot:,.2f} | {stamp} | Provider-reported IV; not independently calibrated.')
+    for col in ['strike','bid','ask','impliedVolatility','volume','openInterest']:
+        d[col]=pd.to_numeric(d.get(col,pd.Series(np.nan,index=d.index)),errors='coerce')
+    d['days']=(pd.to_datetime(d.expiry)-pd.Timestamp(datetime.now(timezone.utc).date())).dt.days
+    d['moneyness']=d.strike/spot; d['mid']=(d.bid+d.ask)/2
+    d['spread_pct']=np.where((d.bid>0)&(d.ask>=d.bid),100*(d.ask-d.bid)/d.mid,np.nan)
+    side=st.radio('Option side',['Call','Put'],horizontal=True,key='mm12_side')
+    valid=d[(d.side==side)&(d.days>0)&(d.strike>0)&(d.impliedVolatility>.001)&(d.impliedVolatility<=5)&(d.bid>0)&(d.ask>=d.bid)].copy()
+    valid=valid[valid.moneyness.between(.5,1.5)]
+    if valid.empty: st.warning('No usable two-sided quotes with valid IV.'); return
+    valid['IV %']=valid.impliedVolatility*100
+    metrics=valid.apply(lambda row: option_greeks(spot,row.strike,row.days/365,rate/100,div/100,row.impliedVolatility,side),axis=1,result_type='expand'); metrics.columns=['Model price','Delta','Gamma','Vega / 1pp','Theta / day','Rho / 1pp']; valid=pd.concat([valid,metrics],axis=1)
+    st.subheader('Observed implied volatility — 3D')
+    fig=go.Figure(go.Scatter3d(x=valid.moneyness,y=valid.days,z=valid['IV %'],mode='markers',marker=dict(size=4,color=valid['IV %'],colorscale='Viridis',showscale=True)))
+    for _,g in valid.groupby('expiry'):
+        g=g.sort_values('moneyness'); fig.add_trace(go.Scatter3d(x=g.moneyness,y=g.days,z=g['IV %'],mode='lines',showlegend=False,line=dict(width=2)))
+    fig.update_layout(template='plotly_dark',height=500,scene=dict(xaxis_title='Strike / spot',yaxis_title='Days',zaxis_title='IV %'),showlegend=False); st.plotly_chart(fig,use_container_width=True)
+    st.caption('Observed strike curves only; no invented quotes or interpolation between expirations.')
+    a,b=st.columns(2)
+    with a:
+        fig=go.Figure()
+        for e,g in valid.groupby('expiry'):
+            g=g.sort_values('strike'); fig.add_scatter(x=g.strike,y=g['IV %'],name=e,mode='lines+markers')
+        fig.update_layout(title='Volatility smile / skew',xaxis_title='Strike',yaxis_title='IV %',template='plotly_dark'); st.plotly_chart(fig,use_container_width=True)
+    with b:
+        atm=valid.assign(distance=abs(valid.moneyness-1)).sort_values('distance').groupby('expiry').head(1).sort_values('days')
+        fig=go.Figure(go.Scatter(x=atm.days,y=atm['IV %'],mode='lines+markers',text=atm.strike)); fig.update_layout(title='Nearest-to-ATM term structure',xaxis_title='Days',yaxis_title='IV %',template='plotly_dark'); st.plotly_chart(fig,use_container_width=True)
+    expiry=st.selectbox('Inspect expiration',sorted(valid.expiry.unique()),key='mm12_expiry'); selected=valid[valid.expiry==expiry].sort_values('strike')
+    fig=go.Figure(); fig.add_bar(x=selected.strike,y=selected.openInterest,name='Open interest'); fig.add_bar(x=selected.strike,y=selected.volume,name='Volume'); fig.update_layout(template='plotly_dark',title='Reported options activity',barmode='group'); st.plotly_chart(fig,use_container_width=True)
+    st.dataframe(selected[['strike','bid','ask','spread_pct','IV %','volume','openInterest','Model price','Delta','Gamma','Vega / 1pp','Theta / day','Rho / 1pp']],use_container_width=True,hide_index=True)
+    st.caption('European Black–Scholes estimates per underlying share; American exercise and discrete dividends are not modeled. Missing volume/open interest is not zero.')
+    st.download_button('Export filtered chain',valid.to_csv(index=False),'options_research.csv','text/csv',key='mm12_export')
+
+
+GLOBAL_ASSETS = {'Equities':{'S&P 500':'^GSPC','Nasdaq 100':'^NDX','Dow Jones':'^DJI','FTSE 100':'^FTSE','DAX':'^GDAXI','CAC 40':'^FCHI','Nikkei 225':'^N225','Hang Seng':'^HSI','Shanghai':'000001.SS'},'FX':{'EUR/USD':'EURUSD=X','GBP/USD':'GBPUSD=X','USD/JPY':'JPY=X','USD index':'DX-Y.NYB'},'Commodities':{'Gold futures':'GC=F','Silver futures':'SI=F','WTI futures':'CL=F','Brent futures':'BZ=F'},'Crypto':{'Bitcoin':'BTC-USD','Ethereum':'ETH-USD','Solana':'SOL-USD'},'Rates & risk':{'US 10Y yield':'^TNX','US 30Y yield':'^TYX','VIX':'^VIX'}}
+
+@st.cache_data(ttl=300,show_spinner=False)
+def global_data(symbols,period):
+    import yfinance as yf
+    raw=yf.download(list(symbols),period=period,interval='1d',auto_adjust=True,progress=False,threads=True,timeout=12)
+    if raw.empty: raise ValueError('Provider returned no observations')
+    close=raw['Close']
+    if isinstance(close,pd.Series): close=close.to_frame(symbols[0])
+    return close.reindex(columns=list(symbols)).sort_index().replace([np.inf,-np.inf],np.nan)
+
+def global_metrics(close):
+    rows=[]; changes={}; normalized={}
+    for name in close:
+        s=close[name].dropna(); s=s[s>0]
+        if len(s)<2: continue
+        rate=name in ('US 10Y yield','US 30Y yield')
+        delta=(s.diff()*100 if rate else s.pct_change()*100)
+        changes[name]=delta
+        if not rate: normalized[name]=100*s/s.iloc[0]
+        rows.append({'Asset':name,'Latest':s.iloc[-1],'Change':delta.iloc[-1],'Unit':'bp' if rate else '%','Period change':(s.iloc[-1]-s.iloc[0])*100 if rate else (s.iloc[-1]/s.iloc[0]-1)*100,'As of':str(s.index[-1].date()),'Previous':str(s.index[-2].date())})
+    return pd.DataFrame(rows),pd.DataFrame(changes),pd.DataFrame(normalized)
+
+def global_ui():
+    st.header('Global market intelligence | Cross-asset research')
+    st.caption('Yahoo Finance daily observations; delayed or incomplete. Local currencies, futures proxies and yield levels are not directly comparable investment returns.')
+    groups=st.multiselect('Asset classes',list(GLOBAL_ASSETS),default=list(GLOBAL_ASSETS),key='mm13_groups')
+    period=st.selectbox('History',['1mo','3mo','6mo','1y','2y'],index=2,key='mm13_period')
+    assets={n:t for g in groups for n,t in GLOBAL_ASSETS[g].items()}
+    if not assets: st.info('Select an asset class.'); return
+    if st.button('Load / refresh global markets',key='mm13_load'):
+        try:
+            with st.spinner('Retrieving daily market data…'):
+                global_data.clear(); raw=global_data(tuple(assets.values()),period)
+            st.session_state['mm13_data']=(tuple(assets),period,raw.rename(columns={v:k for k,v in assets.items()}))
+        except Exception as e: st.session_state.pop('mm13_data',None); st.error(f'Market data unavailable: {e}')
+    saved=st.session_state.get('mm13_data')
+    if not saved or saved[:2]!=(tuple(assets),period): st.info('Load market data to begin.'); return
+    table,returns,normalized=global_metrics(saved[2])
+    if table.empty: st.warning('Insufficient observations.'); return
+    missing=set(assets)-set(table.Asset)
+    if missing: st.warning('Unavailable: '+', '.join(sorted(missing)))
+    pct=table[table.Unit=='%'].sort_values('Change',ascending=False)
+    a,b,c=st.columns(3); a.metric('Available assets',len(table)); b.metric('Positive latest changes',int((pct.Change>0).sum())); c.metric('Negative latest changes',int((pct.Change<0).sum()))
+    st.dataframe(table,use_container_width=True,hide_index=True)
+    if not pct.empty:
+        fig=go.Figure(go.Bar(x=pct.Change,y=pct.Asset,orientation='h',marker_color=['#36C99A' if x>=0 else '#F16C79' for x in pct.Change])); fig.update_layout(template='plotly_dark',title='Latest available session change (%)',height=max(350,25*len(pct)),yaxis=dict(autorange='reversed')); st.plotly_chart(fig,use_container_width=True)
+        fig=go.Figure(go.Heatmap(z=[pct.Change.tolist()],x=pct.Asset,y=['Latest %'],colorscale='RdYlGn',zmid=0)); fig.update_layout(template='plotly_dark',title='Cross-asset performance heatmap',height=270); st.plotly_chart(fig,use_container_width=True)
+    st.caption('Latest sessions may differ across markets; see dates in table. Yield changes are in basis points and excluded from percentage rankings.')
+    if not normalized.empty:
+        selected=st.multiselect('Performance comparison',list(normalized),default=list(normalized)[:5],key='mm13_compare')
+        fig=go.Figure()
+        for n in selected: fig.add_scatter(x=normalized.index,y=normalized[n],name=n,mode='lines',connectgaps=False)
+        fig.update_layout(template='plotly_dark',title='Normalized price performance (first available = 100)'); st.plotly_chart(fig,use_container_width=True)
+    if returns.shape[1]>1:
+        corr=returns.corr(min_periods=10); counts=returns.notna().astype(int).T.dot(returns.notna().astype(int))
+        fig=go.Figure(go.Heatmap(z=corr.values,x=corr.columns,y=corr.index,zmin=-1,zmax=1,colorscale='RdBu',customdata=counts.values,hovertemplate='%{y} / %{x}<br>Correlation: %{z:.2f}<br>Pairs: %{customdata}<extra></extra>')); fig.update_layout(template='plotly_dark',title='Cross-asset daily change correlations',height=650); st.plotly_chart(fig,use_container_width=True)
+        st.caption('Pairwise available observations, minimum 10. Yield changes in bp; other changes in %. Different closing times and weekends can distort correlations.')
+    st.download_button('Export global market summary',table.to_csv(index=False),'global_markets.csv','text/csv',key='mm13_export')
+    st.download_button('Export daily changes',returns.to_csv(),'global_changes.csv','text/csv',key='mm13_returns')
+
+
+@st.cache_data(ttl=5,max_entries=12,show_spinner=False)
+def fetch_flow(asset):
+    req=Request('https://api.exchange.coinbase.com/products/'+PRODUCTS[asset]+'/trades?limit=100',headers={'User-Agent':'QuantSystems/2.0','Accept':'application/json'})
+    with urlopen(req,timeout=10) as response: raw=json.load(response)
+    return raw
+
+def flow_metrics(raw):
+    rows=[]
+    for r in raw:
+        try:
+            p,q=float(r['price']),float(r['size']); t=pd.to_datetime(r['time'],utc=True); ident=int(r['trade_id']); side=r['side']
+            if not (math.isfinite(p) and math.isfinite(q) and p>0 and q>0 and pd.notna(t) and side in ('buy','sell')): continue
+            # Coinbase reports maker side; aggressor is opposite.
+            rows.append((ident,t,p,q,'Buy' if side=='sell' else 'Sell'))
+        except (ValueError,TypeError,KeyError,OverflowError): continue
+    d=pd.DataFrame(rows,columns=['ID','Time','Price','Size','Aggressor'])
+    if d.empty: return d
+    d=d.drop_duplicates('ID').sort_values('ID').reset_index(drop=True)
+    d['Notional']=d.Price*d.Size; d['Signed volume']=np.where(d.Aggressor=='Buy',d.Size,-d.Size); d['CVD']=d['Signed volume'].cumsum()
+    return d
+
+def flow_snapshot(bids,asks,stamp,seq):
+    b,a=bids[0][0],asks[0][0]; mid=(b+a)/2; qb,qa=bids[0][1],asks[0][1]
+    B=sum(q for p,q in bids[:20]); A=sum(q for p,q in asks[:20]); bins=np.arange(-50,51,2); depth=np.zeros(len(bins))
+    for p,q in bids+asks:
+        offset=(p/mid-1)*10000
+        if -51<=offset<51: depth[int(np.argmin(abs(bins-offset)))]+=q
+    return {'Time':stamp,'Sequence':seq,'Mid':mid,'Microprice':(a*qb+b*qa)/(qb+qa),'Imbalance':(B-A)/(B+A),'Depth':depth.tolist()}
+
+def flow_ui():
+    st.header('Order flow intelligence | Trade tape & liquidity')
+    st.caption('Coinbase public REST snapshots · Manual sampling · Read-only. Trade side is inverted from maker side to aggressor side.')
+    asset=st.selectbox('Instrument',list(PRODUCTS),key='mm14_asset'); key='mm14_history_'+asset
+    state=st.session_state.setdefault(key,{'trades':[],'books':[]})
+    if st.button('Clear captured history',key='mm14_clear'):
+        state={'trades':[],'books':[]}; st.session_state[key]=state
+    if st.button('Capture / refresh market data',key='mm14_capture'):
+        try:
+            fetch_flow.clear(); raw=fetch_flow(asset); d=flow_metrics(raw)
+            if d.empty: st.warning('No usable recent trades returned.')
+            else:
+                old={int(r['trade_id']):r for r in state['trades']}
+                for r in raw:
+                    try: old[int(r['trade_id'])]=r
+                    except (KeyError,ValueError,TypeError): pass
+                state['trades']=[old[i] for i in sorted(old)[-5000:]]
+        except Exception as e: st.error(f'Trade feed unavailable: {e}')
+        try:
+            fetch_book.clear(asset); bids,asks,stamp,seq=fetch_book(asset)
+            if not state['books'] or state['books'][-1]['Sequence']!=seq or seq=='Unknown': state['books']=(state['books']+[flow_snapshot(bids,asks,stamp,seq)])[-200:]
+        except Exception as e: st.error(f'Book feed unavailable: {e}')
+    d=flow_metrics(state['trades']); books=state['books']
+    if d.empty and not books: st.info('Capture market data to begin.'); return
+    if not d.empty:
+        buy=d.loc[d.Aggressor=='Buy','Size'].sum(); sell=d.loc[d.Aggressor=='Sell','Size'].sum(); total=buy+sell
+        for c,n,v in zip(st.columns(4),['Captured trades','Aggressive buy share','Net volume','VWAP'],[len(d),f'{buy/total:.1%}',f'{buy-sell:,.5f}',f'${d.Notional.sum()/total:,.4f}']): c.metric(n,v)
+        st.caption(f'Captured trade times: {d.Time.min()} to {d.Time.max()} · Missing trades may occur between polls; CVD is captured-sample only.')
+        fig=go.Figure(); fig.add_scatter(x=d.Time,y=d.CVD,name='CVD',line_color='#36C99A'); fig.update_layout(template='plotly_dark',title='Cumulative signed base volume'); st.plotly_chart(fig,use_container_width=True)
+        fig=go.Figure();
+        for side,color in [('Buy','#36C99A'),('Sell','#F16C79')]:
+            s=d[d.Aggressor==side]; fig.add_scatter(x=s.Time,y=s.Price,mode='markers',name=side,marker=dict(color=color,size=np.clip(5+12*np.sqrt(s.Size/max(d.Size.max(),1e-12)),5,17)),customdata=s.Size,hovertemplate='%{y}<br>Size: %{customdata}<extra></extra>')
+        fig.update_layout(template='plotly_dark',title='Trade tape | price and size'); st.plotly_chart(fig,use_container_width=True)
+        bins=st.slider('Volume profile bins',10,80,30,key='mm14_bins'); lo,hi=d.Price.min(),d.Price.max(); edges=np.linspace(lo,hi if hi>lo else lo+max(lo*1e-6,1e-8),bins+1); centers=(edges[:-1]+edges[1:])/2
+        fig=go.Figure()
+        for side,color in [('Buy','#36C99A'),('Sell','#F16C79')]:
+            s=d[d.Aggressor==side]; hist,_=np.histogram(s.Price,bins=edges,weights=s.Size); fig.add_bar(x=hist,y=centers,orientation='h',name=side,marker_color=color)
+        fig.update_layout(template='plotly_dark',barmode='stack',title='Captured volume by price',xaxis_title='Base volume',yaxis_title='Price'); st.plotly_chart(fig,use_container_width=True)
+        threshold=st.number_input('Large trade threshold (USD notional)',min_value=1.,value=10000.,key='mm14_large'); tape=d.drop(columns='Signed volume').sort_values('ID',ascending=False); st.subheader('Time & sales'); st.dataframe(tape.head(100),hide_index=True,use_container_width=True); st.subheader('Large trades'); st.dataframe(tape[tape.Notional>=threshold].head(100),hide_index=True,use_container_width=True); st.download_button('Export captured trades',d.to_csv(index=False),'order_flow.csv','text/csv',key='mm14_export')
+    if books:
+        b=pd.DataFrame(books); last=b.iloc[-1]; st.caption(f'Last book capture UTC: {last.Time} · {len(b)} snapshots')
+        a,c,e=st.columns(3); a.metric('Mid',f'${last.Mid:,.4f}'); c.metric('Microprice',f'${last.Microprice:,.4f}'); e.metric('Top-20 imbalance',f'{last.Imbalance:+.1%}')
+        fig=go.Figure(go.Heatmap(z=np.array(b.Depth.tolist()).T,x=list(range(1,len(b)+1)),y=np.arange(-50,51,2),colorscale='Viridis',colorbar=dict(title='Base size'))); fig.update_layout(template='plotly_dark',title='Sampled liquidity heatmap',xaxis_title='Capture number',yaxis_title='Distance from contemporaneous mid (bps)'); st.plotly_chart(fig,use_container_width=True)
+        fig=go.Figure(go.Scatter(x=b.Time,y=b.Imbalance*100,mode='lines+markers')); fig.update_layout(template='plotly_dark',title='Top-20 order book imbalance (%)',yaxis_range=[-100,100]); st.plotly_chart(fig,use_container_width=True)
+        st.caption('Heatmap uses relative price bins, not absolute price levels. Snapshots do not reveal cancellations, queue priority or continuous order flow.')
+        st.download_button('Export book history',b.drop(columns='Depth').to_csv(index=False),'book_history.csv','text/csv',key='mm14_book_export')
+
+
+def desk15_capture(asset, state):
+    errors=[]
+    try:
+        bids,asks,stamp,seq=fetch_book(asset)
+        snap=flow_snapshot(bids,asks,stamp,seq)
+        state['book']=(bids[:40],asks[:40],stamp,seq)
+        if not state['history'] or state['history'][-1]['Sequence']!=seq or seq=='Unknown':
+            state['history']=(state['history']+[snap])[-200:]
+    except Exception as exc: errors.append('Book: '+str(exc))
+    try:
+        raw=fetch_flow(asset)
+        old={int(r['trade_id']):r for r in state['trades']}
+        for r in raw:
+            try: old[int(r['trade_id'])]=r
+            except (KeyError,TypeError,ValueError): pass
+        state['trades']=[old[i] for i in sorted(old)[-5000:]]
+    except Exception as exc: errors.append('Trades: '+str(exc))
+    return errors
+
+
+def desk15_ui():
+    st.markdown('''<style>
+    [data-testid="stMetric"] {background:#101c2a;border:1px solid #26394b;padding:10px;border-radius:5px;}
+    [data-testid="stMetricValue"] {font-family:monospace;font-size:1.35rem;}
+    </style>''',unsafe_allow_html=True)
+    st.header('Institutional trading desk')
+    st.caption('Select an instrument and configure your panels. Capture a snapshot to begin.')
+    st.caption('MARKET DATA / ORDER FLOW / PORTFOLIO • READ ONLY • Coinbase public snapshots')
+    a,b,c=st.columns(3)
+    asset=a.selectbox('Instrument',list(PRODUCTS),key='mm15_asset')
+    auto=b.checkbox('Auto refresh',False,key='mm15_auto',disabled=not hasattr(st,'fragment'))
+    interval=c.selectbox('Refresh seconds',[10,20,30,60],index=1,key='mm15_interval')
+    panels=st.multiselect('Visible panels',['Depth','Order book','Trade tape','CVD','Liquidity heatmap','Imbalance','Portfolio','Watchlist','Derivatives'],default=['Depth','Order book','Trade tape','CVD','Liquidity heatmap','Portfolio','Watchlist'],key='mm15_panels')
+    if not hasattr(st,'fragment'): st.caption('Automatic refresh requires a newer Streamlit version; manual capture is available.')
+    def render():
+        state=st.session_state.setdefault('mm15_'+asset,{'book':None,'history':[],'trades':[],'errors':[]})
+        if st.button('Capture market snapshot',key='mm15_capture') or auto:
+            state['errors']=desk15_capture(asset,state)
+        for error in state['errors']: st.warning(error+' — any retained data may be stale.')
+        if state['book']:
+            try:
+                age=max(0,(datetime.now(timezone.utc)-datetime.fromisoformat(state['book'][2])).total_seconds())
+                st.caption(f'Book snapshot age: {age:.0f} seconds | '+('STALE — refresh recommended' if age>max(60,2*interval) else 'Recently retrieved'))
+            except (ValueError,TypeError): st.caption('Snapshot age unavailable')
+        if not panels: st.info('Select at least one visible panel to configure your desk.')
+        def chart(fig,title,key):
+            fig.update_layout(template='plotly_dark',title=title,height=285,paper_bgcolor='#101c2a',plot_bgcolor='#101c2a',margin=dict(l=15,r=15,t=42,b=25),font=dict(size=11,color='#c7d5e3'),legend=dict(orientation='h'),hovermode='closest',title_font=dict(size=14))
+            fig.update_xaxes(gridcolor='#26394b',zerolinecolor='#26394b')
+            fig.update_yaxes(gridcolor='#26394b',zerolinecolor='#26394b')
+            st.plotly_chart(fig,use_container_width=True,key='mm15_'+key)
+        d=flow_metrics(state['trades']); h=pd.DataFrame(state['history']); book=state['book']
+        if book:
+            bids,asks,stamp,seq=book; s=state['history'][-1]; mid=s['Mid']
+            st.caption(f'{asset} | Book retrieved UTC {stamp} | Sequence {seq}')
+            for col,n,v in zip(st.columns(4),['Mid','Spread','Microprice','Imbalance'],[f'${mid:,.4f}',f'{(asks[0][0]-bids[0][0])/mid*10000:.2f} bps',f'${s["Microprice"]:,.4f}',f'{s["Imbalance"]:+.1%}']): col.metric(n,v)
+        else: st.info('Capture a snapshot or enable automatic refresh to begin.')
+        for i in range(0,len(panels),2):
+            for col,panel in zip(st.columns(2),panels[i:i+2]):
+                with col:
+                    st.markdown('**'+panel.upper()+'**')
+                    if panel=='Depth' and book:
+                        fig=go.Figure()
+                        for rows,name,color in [(bids,'Bid','#36C99A'),(asks,'Ask','#F16C79')]:
+                            p,q=zip(*rows); fig.add_scatter(x=p,y=np.cumsum(q),name=name,fill='tozeroy',line_color=color,line_shape='hv')
+                        chart(fig,'Cumulative depth','depth')
+                    elif panel=='Order book' and book:
+                        ladder=pd.concat([pd.DataFrame(bids[:12],columns=['Bid','Bid size']),pd.DataFrame(asks[:12],columns=['Ask','Ask size'])],axis=1)
+                        st.dataframe(ladder.style.format('{:,.4f}',na_rep='—').set_properties(subset=['Bid','Bid size'],**{'color':'#168b70'}).set_properties(subset=['Ask','Ask size'],**{'color':'#d85b69'}),hide_index=True,use_container_width=True,height=285)
+                    elif panel=='Trade tape' and not d.empty:
+                        st.caption(f'Latest captured trade UTC: {d.Time.max()}')
+                        st.dataframe(d[['Time','Aggressor','Price','Size']].tail(30).iloc[::-1],hide_index=True,use_container_width=True,height=285)
+                    elif panel=='CVD' and not d.empty:
+                        chart(go.Figure(go.Scatter(x=d.Time,y=d.CVD,line_color='#36C99A')),'Captured signed volume','cvd')
+                    elif panel=='Liquidity heatmap' and not h.empty:
+                        chart(go.Figure(go.Heatmap(z=np.array(h.Depth.tolist()).T,x=list(range(1,len(h)+1)),y=np.arange(-50,51,2),colorscale='Viridis')),'Relative depth (bps from mid)','heat')
+                    elif panel=='Imbalance' and not h.empty:
+                        chart(go.Figure(go.Scatter(x=h.Time,y=h.Imbalance*100)),'Top-20 imbalance (%)','imb')
+                    elif panel=='Watchlist':
+                        rows=[]
+                        for symbol in PRODUCTS:
+                            try:
+                                bb,aa,ts,_=fetch_book(symbol); m=(bb[0][0]+aa[0][0])/2
+                                rows.append([symbol,m,(aa[0][0]-bb[0][0])/m*10000,ts])
+                            except Exception: rows.append([symbol,None,None,'Unavailable'])
+                        st.dataframe(pd.DataFrame(rows,columns=['Market','Mid','Spread bps','Retrieved UTC']),hide_index=True,use_container_width=True)
+                    elif panel=='Portfolio':
+                        account=st.session_state.get('mm9_account')
+                        if account and account.get('mid') is not None:
+                            eq=account['cash']+account['inventory']*account['mid']; st.caption(account['asset']+' • Last paper mark, not live revaluation')
+                            x,y=st.columns(2); x.metric('Equity',f'${eq:,.2f}'); y.metric('P&L',f'${eq-account["initial"]:+,.2f}'); x.metric('Exposure',f'{account["inventory"]*account["mid"]/eq:.1%}' if eq>0 else 'N/A'); y.metric('Drawdown',f'{1-eq/account["peak"]:.1%}' if account['peak']>0 else 'N/A'); st.write('Risk status: '+str(account['reason']))
+                            if account['history']: chart(go.Figure(go.Scatter(x=pd.DataFrame(account['history']).Time,y=pd.DataFrame(account['history']).Equity)),'Paper equity','equity')
+                        else: st.info('Create and advance an account in Paper trading.')
+                    elif panel=='Derivatives':
+                        st.info('Listed options use a separate underlying. Open Derivatives intelligence for observed chains and Greeks.')
+                        x,y=np.meshgrid(np.linspace(.7,1.3,25),[7,14,30,60,90,180]); z=100*(.45+.35*np.log(x)**2-.12*np.log(x)+.08*np.exp(-y/45))
+                        chart(go.Figure(go.Surface(x=x,y=y,z=z,colorscale='Viridis')),'Illustrative IV surface (%)','iv')
+                    else: st.caption('Awaiting usable market data.')
+        st.caption('Captured samples only; trades can be missed between polls. Auto refresh runs only in an active desk session and never advances paper orders.')
+    if hasattr(st,'fragment'):
+        st.fragment(run_every=interval if auto else None)(render)()
+    else: render()
+
+
 def main():
-    st.title('Market Maker | V10.0 Professional')
-    page=st.sidebar.radio('Market Maker workspace',['Command center','Account backup & recovery','Order book & liquidity','Trading simulation','Avellaneda–Stoikov','Inventory & risk','Execution & costs','Historical backtesting','Adaptive & machine learning','Paper trading'],key='mm3_page')
-    if page=='Command center': command_center()
+    st.markdown("""<style>
+    [data-testid="stMainBlockContainer"] {max-width: 1600px; padding-top: 2rem;}
+    [data-testid="stMetric"] {background:#101c2a;color:#e5edf5;border:1px solid #30465b;border-radius:6px;padding:12px;}
+    [data-testid="stMetric"] label, [data-testid="stMetricValue"] {color:#e5edf5;}
+    [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;font-size:1.4rem;}
+    [data-testid="stDataFrame"] {border:1px solid #30465b;border-radius:5px;}
+    </style><div style="background:#091624;border:1px solid #30465b;border-left:4px solid #36c99a;padding:20px 24px;margin-bottom:16px;border-radius:6px;color:#e5edf5"><div style="font-size:11px;letter-spacing:3px;color:#75d8bc">CREIGHTON / QUANT SYSTEMS</div><div style="font-size:30px;font-weight:650">Market Maker <span style="font-size:14px;color:#75d8bc">V15.1</span></div><div style="font-size:12px;color:#a9bdcf">INSTITUTIONAL RESEARCH DESK · SIMULATION ONLY</div></div>""",unsafe_allow_html=True)
+    page=st.sidebar.radio('Market Maker workspace',['Institutional trading desk','Institutional workstation','Order flow intelligence','Global market intelligence','Derivatives intelligence','Command center','Account backup & recovery','Order book & liquidity','Trading simulation','Avellaneda–Stoikov','Inventory & risk','Execution & costs','Historical backtesting','Adaptive & machine learning','Paper trading'],key='mm3_page')
+    if page=='Institutional trading desk': desk15_ui()
+    elif page=='Institutional workstation': institutional_ui()
+    elif page=='Order flow intelligence': flow_ui()
+    elif page=='Global market intelligence': global_ui()
+    elif page=='Derivatives intelligence': derivatives_ui()
+    elif page=='Command center': command_center()
     elif page=='Account backup & recovery': recovery_ui()
     elif page=='Paper trading': paper_ui()
     elif page=='Adaptive & machine learning': ml_ui()
