@@ -1,13 +1,13 @@
 import json
 import math
 from datetime import datetime, timezone
-from urllib.request import Request, urlopen
+from markets47 import BOOKS, CASH, FX
 import streamlit as st
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
-PRODUCTS = {'BTC/USD':'BTC-USD','ETH/USD':'ETH-USD','SOL/USD':'SOL-USD'}
+PRODUCTS = CASH.copy()
 
 def normalize(rows, reverse=False):
     prices = {}
@@ -22,14 +22,32 @@ def validate(bids, asks):
         raise ValueError('Empty or crossed order book')
     return bids, asks
 
-@st.cache_data(ttl=5,max_entries=12,show_spinner=False)
+def demo_prints(asset, second):
+    """Synthetic, rolling block of 100 prints for the cash-only legacy sandbox."""
+    b=BOOKS[asset]
+    times=np.arange(second*10-99,second*10+1,dtype='int64')
+    seed=list(PRODUCTS).index(asset)+1
+    frames=[]
+    for t in times:
+        center=round(b.reference/b.tick)
+        mid=center+int(round((.001*np.sin(t/60+seed)+.0004*np.sin(t/21))*center))
+        side='sell' if np.sin(t*1.718+seed)+.3*np.cos(t/7)>0 else 'buy'
+        price=round((mid+(1 if side=='sell' else -1))*b.tick,7)
+        frames.append(dict(time=datetime.fromtimestamp(t/10,timezone.utc).isoformat(),
+                           price=price,trade_id=int(t),size=int(1+abs(3*np.cos(t/5)))*b.unit,side=side))
+    return frames
+
+@st.cache_data(ttl=5,max_entries=24,show_spinner=False)
 def fetch_book(asset):
-    url = 'https://api.exchange.coinbase.com/products/'+PRODUCTS[asset]+'/book?level=2'
-    req = Request(url,headers={'User-Agent':'QuantSystems/2.0','Accept':'application/json'})
-    with urlopen(req,timeout=10) as response:
-        data=json.load(response)
-    bids,asks=validate(normalize(data['bids'],True),normalize(data['asks']))
-    return bids,asks,datetime.now(timezone.utc).isoformat(timespec='seconds'),str(data.get('sequence','Unknown'))
+    now=datetime.now(timezone.utc)
+    second=int(now.timestamp())
+    row=demo_prints(asset,second)[-1]
+    b=BOOKS[asset]
+    mid=row['price']+(-1 if row['side']=='sell' else 1)*b.tick
+    rng=np.random.default_rng(second+list(PRODUCTS).index(asset))
+    def levels(sign):
+        return [(round(mid+sign*(j+1)*b.tick,7),int(q)*b.unit) for j,q in enumerate(rng.integers(2,10,50))]
+    return levels(-1),levels(1),now.isoformat(timespec='seconds'),str(second)
 
 def synthetic(mid,spread,levels,seed):
     rng=np.random.default_rng(seed); half=mid*spread/20000
@@ -47,19 +65,19 @@ def execution(rows, quantity, mid, side):
 def order_book():
     st.title('Order Book & Liquidity')
     st.caption('Market microstructure · Read-only snapshots · No orders transmitted')
-    mode=st.sidebar.radio('Data source',['Coinbase Exchange — live snapshot','Synthetic laboratory'],key='mm_mode')
+    mode=st.sidebar.radio('Data source',['Simulated tape','Synthetic laboratory'],key='mm_mode')
     asset=st.sidebar.selectbox('Instrument',list(PRODUCTS),key='mm_asset')
     levels=st.sidebar.slider('Displayed depth levels per side',5,50,15,key='mm_levels')
-    if mode.startswith('Coinbase'):
+    if mode.startswith('Simulated'):
         if st.sidebar.button('Refresh order book',key='mm_refresh'): fetch_book.clear(asset)
         try:
-            with st.spinner('Retrieving exchange snapshot…'): bids,asks,stamp,sequence=fetch_book(asset)
+            with st.spinner('Retrieving simulated snapshot…'): bids,asks,stamp,sequence=fetch_book(asset)
         except Exception as exc:
-            st.error('Exchange snapshot unavailable. Retry or explicitly select Synthetic laboratory.')
+            st.error('Simulated snapshot unavailable. Retry or explicitly select Synthetic laboratory.')
             st.caption(type(exc).__name__); return
-        st.caption(f'Coinbase Exchange · Retrieved UTC: {stamp} · Sequence: {sequence} · Manual refresh, not streaming')
+        st.caption(f'Simulated book · Generated UTC: {stamp} · Sequence: {sequence} · Manual refresh, not streaming')
     else:
-        base={'BTC/USD':95000.,'ETH/USD':3500.,'SOL/USD':150.}[asset]
+        base=BOOKS[asset].reference
         mid=st.sidebar.number_input('Reference mid-price',min_value=.01,value=base,key='mm_mid_'+asset)
         spread=st.sidebar.slider('Spread (bps)',1,100,5,key='mm_spread')
         seed=st.sidebar.number_input('Random seed',min_value=0,max_value=1000000,value=42,key='mm_seed')
@@ -87,7 +105,7 @@ def order_book():
     for col,label,value in zip(st.columns(4),['Estimated VWAP','Slippage vs mid','Filled quantity','Notional'],[f'${vwap:,.4f}',f'{slippage:.3f} bps',f'{filled:.6f}',f'${notional:,.2f}']): col.metric(label,value)
     if filled<quantity*(1-1e-12): st.warning('Insufficient displayed depth: partial fill estimate only.')
     st.caption('Static snapshot estimate; excludes fees, latency, cancellations and market impact beyond displayed depth. No order is placed.')
-    export=pd.concat(frames,ignore_index=True); export['Instrument']=asset; export['Source']=mode; export['Retrieved UTC']=stamp if mode.startswith('Coinbase') else ''
+    export=pd.concat(frames,ignore_index=True); export['Instrument']=asset; export['Source']=mode; export['Retrieved UTC']=stamp if mode.startswith('Simulated') else ''
     st.download_button('Download order book CSV',export.to_csv(index=False),file_name='order_book.csv',mime='text/csv')
 
 
@@ -104,7 +122,7 @@ def as_quotes(mid, inventory, gamma, variance, remaining, k):
     ask=max(mid+tick,reservation+width/2)
     return reservation,width,bid,ask
 
-def simulate(mid=95000., capital=10000., steps=1000, spread=10., volatility=5., quantity=.01, fee=2., arrival=.25, limit=.1, seed=42, strategy="Fixed", gamma=.1, k=1., intensity=.5):
+def simulate(mid=550., capital=10000., steps=1000, spread=10., volatility=5., quantity=.01, fee=2., arrival=.25, limit=.1, seed=42, strategy="Fixed", gamma=.1, k=1., intensity=.5):
     """Synthetic discrete-time spot market; average-cost accounting, no shorting."""
     rng=np.random.default_rng(seed)
     cash=float(capital); inventory=cost_basis=realized=fees=0.; peak=capital
@@ -147,11 +165,11 @@ def simulate(mid=95000., capital=10000., steps=1000, spread=10., volatility=5., 
 def simulation_ui():
     st.header('Market-making simulation engine')
     st.warning('Synthetic spot market only. No exchange orders, historical replay or live fill predictions.')
+    asset=st.selectbox('Instrument',list(PRODUCTS))
     with st.form('mm3_settings'):
         a,b,c=st.columns(3)
         with a:
-            asset=st.selectbox('Instrument',list(PRODUCTS))
-            mid=st.number_input('Starting mid-price (USD)',min_value=.01,value=95000.)
+            mid=st.number_input('Starting mid-price (USD)',min_value=.01,value=float(BOOKS[asset].reference),key='sim_price_'+asset)
             capital=st.number_input('Initial cash (USD)',min_value=1.,value=10000.)
             steps=st.slider('Simulation steps',100,10000,1000,100)
         with b:
@@ -193,7 +211,7 @@ def adaptive_ui():
     with st.form('mm4_form'):
         a,b,c=st.columns(3)
         with a:
-            mid=st.number_input('Initial mid (USD)',min_value=1.,value=95000.)
+            mid=st.number_input('Initial mid (USD)',min_value=1.,value=550.)
             capital=st.number_input('Initial cash',min_value=1.,value=10000.)
             steps=st.slider('Steps',100,5000,1000,100)
             vol=st.number_input('Volatility (bps per step)',min_value=0.,max_value=100.,value=5.)
@@ -232,7 +250,7 @@ def adaptive_ui():
     st.download_button('Adaptive history CSV',h.to_csv(index=False),'adaptive_history.csv','text/csv')
     st.download_button('Fixed benchmark history CSV',f.to_csv(index=False),'fixed_history.csv','text/csv')
 
-def risk_simulation(capital=10000., mid=95000., steps=1000, exposure=.3, loss=.03, drawdown=.05, breaker=30., volatility=5., shock=0., seed=42, emergency=False, strategy='AS', quantity=.01, fee=2., rebalance=True):
+def risk_simulation(capital=10000., mid=550., steps=1000, exposure=.3, loss=.03, drawdown=.05, breaker=30., volatility=5., shock=0., seed=42, emergency=False, strategy='AS', quantity=.01, fee=2., rebalance=True):
     """Long-only synthetic risk lab. Stops latch; inventory remains marked to market."""
     rng=np.random.default_rng(seed); cash=capital; inv=0.; peak=capital; halted=emergency; reason='Emergency stop' if emergency else ''; rows=[]; trades=[]; last_return=0.; fees=0.
     for t in range(steps):
@@ -282,7 +300,7 @@ def risk_ui():
         a,b,c=st.columns(3)
         with a:
             capital=st.number_input('Initial capital (USD)',min_value=1.,value=10000.)
-            mid=st.number_input('Initial price (USD)',min_value=1.,value=95000.)
+            mid=st.number_input('Initial price (USD)',min_value=1.,value=550.)
             steps=st.slider('Simulation steps',100,5000,1000,100)
             strategy=st.selectbox('Strategy',['AS','Fixed'])
         with b:
@@ -317,7 +335,7 @@ def risk_ui():
     st.download_button('Risk trades CSV',t.to_csv(index=False),'risk_trades.csv','text/csv')
     st.info('Exposure may exceed the cap after price moves. Rebalancing is hypothetical and only occurs when quoting is enabled. The circuit breaker pauses the next step after a large return. No live trading or continuous emergency control.')
 
-def execution_simulation(steps=1000, mid=95000., capital=10000., quantity=.01, spread=10., maker_fee=2., taker_fee=5., latency=2, lifetime=10, queue=.02, flow=.015, volatility=5., impact=5., seed=42, liquidate=True):
+def execution_simulation(steps=1000, mid=550., capital=10000., quantity=.01, spread=10., maker_fee=2., taker_fee=5., latency=2, lifetime=10, queue=.02, flow=.015, volatility=5., impact=5., seed=42, liquidate=True):
     """Synthetic discrete-time queue model; no exchange orders."""
     rng=np.random.default_rng(seed)
     cash=capital; inv=0.; orders={}; trades=[]; events=[]; history=[]; submitted=0.; canceled=0.; peak=capital
@@ -366,7 +384,7 @@ def execution_ui():
         a,b,c=st.columns(3)
         with a:
             capital=st.number_input('Capital USD',min_value=1.,value=10000.)
-            mid=st.number_input('Starting price USD',min_value=1.,value=95000.)
+            mid=st.number_input('Starting price USD',min_value=1.,value=550.)
             quantity=st.number_input('Quote size',min_value=.000001,value=.01,format='%.6f')
             steps=st.slider('Steps',100,5000,1000,100)
         with b:
@@ -402,14 +420,14 @@ def execution_ui():
 @st.cache_data(ttl=900,show_spinner=False)
 def historical_prices(asset, period, interval):
     import yfinance as yf
-    d=yf.Ticker(PRODUCTS[asset]).history(period=period,interval=interval,auto_adjust=False)
+    d=yf.Ticker(PRODUCTS[asset]).history(period=period,interval=interval,auto_adjust=True)
     d=d[['Open','High','Low','Close','Volume']].dropna().sort_index()
     d=d[~d.index.duplicated()]
     # Exclude the potentially incomplete final candle.
     return d.iloc[:-1]
 
 
-def historical_sim(d, strategy='Fixed', spread=20., capital=10000., order_fraction=.02, fee=5., exposure=.3, gamma=.0001, k=.02, penetration=2., bars_per_year=365):
+def historical_sim(d, strategy='Fixed', spread=20., capital=10000., order_fraction=.02, fee=5., exposure=.3, gamma=.0001, k=.02, penetration=2., bars_per_year=252):
     d=d[['Open','High','Low','Close']].astype(float).sort_index()
     if len(d)<3 or not np.isfinite(d.values).all() or (d.values<=0).any() or (d.High<d[['Open','Close','Low']].max(axis=1)).any() or (d.Low>d[['Open','Close']].min(axis=1)).any(): raise ValueError('Invalid or insufficient OHLC data')
     vol=d.Close.diff().rolling(20,min_periods=2).std().shift(1).fillna(0)
@@ -447,7 +465,7 @@ def historical_ui():
     try:
         d=historical_prices(asset,period,interval); n=int(len(d)*split)
         if min(n,len(d)-n)<25: raise ValueError('Need at least 25 candles in each split')
-        kwargs=dict(capital=capital,fee=fee,exposure=exposure,gamma=gamma,k=k,order_fraction=fraction,penetration=penetration,bars_per_year=365*(24 if interval=='1h' else 1))
+        kwargs=dict(capital=capital,fee=fee,exposure=exposure,gamma=gamma,k=k,order_fraction=fraction,penetration=penetration,bars_per_year=252*((24 if asset in FX else 7) if interval=='1h' else 1))
         candidates=sorted(set([spread/2,spread,spread*2])); scores=[]
         for s in candidates:
             _,_,m=historical_sim(d.iloc[:n],spread=s,**kwargs); scores.append({'Spread bps':s,**m})
@@ -579,7 +597,7 @@ def paper_account(capital,asset):
 
 def paper_ui():
     st.header('Paper trading workstation')
-    st.warning('Virtual funds only. Manual Coinbase snapshots; no exchange orders, background trading or guaranteed fills. Quotes are simulated at their limit price only if a later snapshot crosses them.')
+    st.warning('Virtual funds only. Manual Simulated tapes; no exchange orders, background trading or guaranteed fills. Quotes are simulated at their limit price only if a later snapshot crosses them.')
     key='mm9_account'
     if key not in st.session_state:
         asset=st.selectbox('Paper instrument',list(PRODUCTS),key='mm9asset'); capital=st.number_input('Virtual starting cash',100.,1000000.,10000.,key='mm9capital')
@@ -614,7 +632,7 @@ def paper_ui():
     if e.button('Fetch snapshot / advance'):
         try:
             fetch_book.clear(a['asset']); bids,asks,stamp,seq=fetch_book(a['asset'])
-            if seq=='Unknown': raise ValueError('Missing exchange sequence')
+            if seq=='Unknown': raise ValueError('Missing simulation sequence')
             if strategy=='ML assisted' and not signal: raise ValueError('Refresh ML signal first')
             a=paper_step(a,bids,asks,seq,stamp,cfg)
         except Exception as exc:
@@ -657,7 +675,7 @@ def command_center():
         if a['history']: st.line_chart(pd.DataFrame(a['history']).set_index('Time')['Equity'])
     else: st.info('Create a virtual account in Paper trading to populate portfolio analytics.')
     asset=st.selectbox('Market diagnostics',list(PRODUCTS),key='mm10_asset')
-    if st.button('Check public market feed'):
+    if st.button('Check simulated market feed'):
         try:
             b,s,t,seq=fetch_book(asset); mid=(b[0][0]+s[0][0])/2
             st.success('Valid uncrossed snapshot received')
@@ -712,12 +730,12 @@ def institutional_ui():
     st.caption('MARKET MICROSTRUCTURE / EXECUTION / RISK • Read-only research')
     a,b,c=st.columns([1,1,1])
     asset=a.selectbox('Instrument',list(PRODUCTS),key='desk_asset')
-    mode=b.selectbox('Feed',['Synthetic demonstration','Coinbase snapshot'],key='desk_mode')
+    mode=b.selectbox('Feed',['Synthetic demonstration','Simulated tape'],key='desk_mode')
     if c.button('Refresh snapshot',key='desk_refresh'): fetch_book.clear()
     try:
-        if mode=='Coinbase snapshot': bids,asks,stamp,seq=fetch_book(asset)
+        if mode=='Simulated tape': bids,asks,stamp,seq=fetch_book(asset)
         else:
-            bids,asks=synthetic({'BTC/USD':95000.,'ETH/USD':3500.,'SOL/USD':150.}[asset],5,40,42); stamp='Synthetic'; seq='Demo'
+            bids,asks=synthetic(BOOKS[asset].reference,5,40,42); stamp='Synthetic'; seq='Demo'
     except Exception as exc:
         st.error('Market feed unavailable: '+str(exc)); return
     mid=(bids[0][0]+asks[0][0])/2
@@ -769,7 +787,7 @@ def institutional_ui():
     fig=go.Figure(go.Scattergeo(lat=[r[1] for r in cities],lon=[r[2] for r in cities],text=[r[0]+' • '+now.astimezone(ZoneInfo(r[3])).strftime('%H:%M %Z') for r in cities],mode='markers+text',textposition='top center',marker=dict(size=9,color='#28c9a0')))
     fig.update_geos(showland=True,landcolor='#20364a',showocean=True,oceancolor='#0b1420',bgcolor='#0b1420',showcountries=True,countrycolor='#415467')
     st.plotly_chart(style(fig,330),use_container_width=True)
-    st.caption('Local clocks at financial centers; not live capital flows or exchange opening status. Crypto trades around the clock.')
+    st.caption('Local clocks at financial centers; not live capital flows or exchange opening status.')
     st.subheader('06 / Virtual portfolio')
     account=st.session_state.get('mm9_account')
     if account and account.get('mid') is not None:
@@ -795,7 +813,7 @@ def option_greeks(s,k,t,r,q,v,side):
 @st.cache_data(ttl=300,show_spinner=False)
 def derivatives_data(symbol,count):
     import yfinance as yf
-    ticker=yf.Ticker(symbol); hist=ticker.history(period='5d',auto_adjust=False)
+    ticker=yf.Ticker(symbol); hist=ticker.history(period='5d',auto_adjust=True)
     spot=float(hist['Close'].dropna().iloc[-1]); stamp=str(hist.index[-1]); frames=[]; errors=[]
     for expiry in ticker.options[:count]:
         try:
@@ -808,8 +826,8 @@ def derivatives_data(symbol,count):
 
 def derivatives_ui():
     st.header('Derivatives intelligence | Options & volatility')
-    st.caption('Yahoo Finance listed US equity / ETF options. Crypto exposure via ETF options, not direct crypto options. Quotes may be delayed or stale.')
-    c=st.columns(4); symbol=c[0].text_input('Ticker','IBIT',key='mm12_symbol').strip().upper(); count=c[1].slider('Expirations',1,12,5); rate=c[2].number_input('Risk-free rate (%)',-5.,25.,4.); div=c[3].number_input('Dividend yield (%)',0.,30.,0.)
+    st.caption('Yahoo Finance listed US equity / ETF options. Quotes may be delayed or stale.')
+    c=st.columns(4); symbol=c[0].text_input('Ticker','SPY',key='mm12_symbol').strip().upper(); count=c[1].slider('Expirations',1,12,5); rate=c[2].number_input('Risk-free rate (%)',-5.,25.,4.); div=c[3].number_input('Dividend yield (%)',0.,30.,0.)
     if st.button('Load options chains',key='mm12_load'):
         try: st.session_state['mm12_data']=(symbol,count,derivatives_data(symbol,count))
         except Exception as exc: st.session_state.pop('mm12_data',None); st.error(f'Options data unavailable: {exc}')
@@ -852,7 +870,7 @@ def derivatives_ui():
     st.download_button('Export filtered chain',valid.to_csv(index=False),'options_research.csv','text/csv',key='mm12_export')
 
 
-GLOBAL_ASSETS = {'Equities':{'S&P 500':'^GSPC','Nasdaq 100':'^NDX','Dow Jones':'^DJI','FTSE 100':'^FTSE','DAX':'^GDAXI','CAC 40':'^FCHI','Nikkei 225':'^N225','Hang Seng':'^HSI','Shanghai':'000001.SS'},'FX':{'EUR/USD':'EURUSD=X','GBP/USD':'GBPUSD=X','USD/JPY':'JPY=X','USD index':'DX-Y.NYB'},'Commodities':{'Gold futures':'GC=F','Silver futures':'SI=F','WTI futures':'CL=F','Brent futures':'BZ=F'},'Crypto':{'Bitcoin':'BTC-USD','Ethereum':'ETH-USD','Solana':'SOL-USD'},'Rates & risk':{'US 10Y yield':'^TNX','US 30Y yield':'^TYX','VIX':'^VIX'}}
+GLOBAL_ASSETS = {'Equities':{'S&P 500':'^GSPC','Nasdaq 100':'^NDX','Dow Jones':'^DJI','FTSE 100':'^FTSE','DAX':'^GDAXI','CAC 40':'^FCHI','Nikkei 225':'^N225','Hang Seng':'^HSI','Shanghai':'000001.SS'},'FX':{'EUR/USD':'EURUSD=X','GBP/USD':'GBPUSD=X','USD/JPY':'JPY=X','AUD/USD':'AUDUSD=X','USD/CAD':'CAD=X','NZD/USD':'NZDUSD=X','USD index':'DX-Y.NYB'},'Commodities':{'Gold futures':'GC=F','Silver futures':'SI=F','WTI futures':'CL=F','Brent futures':'BZ=F'},'Rates & risk':{'US 10Y yield':'^TNX','US 30Y yield':'^TYX','VIX':'^VIX'}}
 
 @st.cache_data(ttl=300,show_spinner=False)
 def global_data(symbols,period):
@@ -916,9 +934,7 @@ def global_ui():
 
 @st.cache_data(ttl=5,max_entries=12,show_spinner=False)
 def fetch_flow(asset):
-    req=Request('https://api.exchange.coinbase.com/products/'+PRODUCTS[asset]+'/trades?limit=100',headers={'User-Agent':'QuantSystems/2.0','Accept':'application/json'})
-    with urlopen(req,timeout=10) as response: raw=json.load(response)
-    return raw
+    return demo_prints(asset,int(datetime.now(timezone.utc).timestamp()))
 
 def flow_metrics(raw):
     rows=[]
@@ -926,7 +942,7 @@ def flow_metrics(raw):
         try:
             p,q=float(r['price']),float(r['size']); t=pd.to_datetime(r['time'],utc=True); ident=int(r['trade_id']); side=r['side']
             if not (math.isfinite(p) and math.isfinite(q) and p>0 and q>0 and pd.notna(t) and side in ('buy','sell')): continue
-            # Coinbase reports maker side; aggressor is opposite.
+            # The simulator reports maker side; aggressor is opposite.
             rows.append((ident,t,p,q,'Buy' if side=='sell' else 'Sell'))
         except (ValueError,TypeError,KeyError,OverflowError): continue
     d=pd.DataFrame(rows,columns=['ID','Time','Price','Size','Aggressor'])
@@ -945,7 +961,7 @@ def flow_snapshot(bids,asks,stamp,seq):
 
 def flow_ui():
     st.header('Order flow intelligence | Trade tape & liquidity')
-    st.caption('Coinbase public REST snapshots · Manual sampling · Read-only. Trade side is inverted from maker side to aggressor side.')
+    st.caption('Simulated prints and depth · Manual sampling · Read-only. Trade side is inverted from maker side to aggressor side.')
     asset=st.selectbox('Instrument',list(PRODUCTS),key='mm14_asset'); key='mm14_history_'+asset
     state=st.session_state.setdefault(key,{'trades':[],'books':[]})
     if st.button('Clear captured history',key='mm14_clear'):
@@ -1018,7 +1034,7 @@ def desk15_ui():
     </style>''',unsafe_allow_html=True)
     st.header('Institutional trading desk')
     st.caption('Select an instrument and configure your panels. Capture a snapshot to begin.')
-    st.caption('MARKET DATA / ORDER FLOW / PORTFOLIO • READ ONLY • Coinbase public snapshots')
+    st.caption('MARKET DATA / ORDER FLOW / PORTFOLIO • READ ONLY • Synthetic snapshots')
     a,b,c=st.columns(3)
     asset=a.selectbox('Instrument',list(PRODUCTS),key='mm15_asset')
     auto=b.checkbox('Auto refresh',False,key='mm15_auto',disabled=not hasattr(st,'fragment'))
@@ -1104,7 +1120,7 @@ def sabr16(k,t,a,b,r,n):
 @st.cache_data(ttl=900,show_spinner=False)
 def research16_prices(symbol):
     import yfinance as yf
-    d=yf.Ticker(symbol).history(period='2y',interval='1d',auto_adjust=False)
+    d=yf.Ticker(symbol).history(period='2y',interval='1d',auto_adjust=True)
     return d[['Open','High','Low','Close','Volume']].dropna().sort_index().iloc[:-1]
 
 def research16_ui():
@@ -1126,7 +1142,7 @@ def research16_ui():
             with col: plot(go.Figure(go.Surface(x=y,y=t,z=z*100,colorscale='Turbo')) ,title+' (%)')
         st.caption('Invalid local variance and numerical boundaries are masked. This approximation is not guaranteed arbitrage-free.')
         return
-    symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','NQ=F','GC=F','ES=F','SPY'],key='v16_symbol')
+    symbol=st.selectbox('Instrument',[*FX.values(),'NQ=F','GC=F','ES=F','SPY'],key='v16_symbol')
     try:
         d=research16_prices(symbol); close=d.Close.astype(float); ret=np.log(close).diff().dropna()
         if len(ret)<100 or not np.isfinite(ret).all(): raise ValueError('Insufficient valid prices')
@@ -1205,7 +1221,7 @@ def micro161_ui():
         fig.update_layout(template='plotly_dark',paper_bgcolor='#101c2a',plot_bgcolor='#101c2a',title=title,xaxis_title=x,yaxis_title=y,height=390)
         st.plotly_chart(fig,use_container_width=True)
     if tab=='Multifractal DFA':
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','NQ=F','GC=F','ES=F','SPY'],key='mm161_symbol')
+        symbol=st.selectbox('Instrument',[*FX.values(),'NQ=F','GC=F','ES=F','SPY'],key='mm161_symbol')
         try:
             d=research16_prices(symbol); x=np.log(d.Close.where(d.Close>0)).diff().dropna(); scales,q,F,h,a,f=mfdfa161(x)
         except Exception as e: st.warning(str(e)); return
@@ -1219,7 +1235,7 @@ def micro161_ui():
         st.caption('Finite samples, heavy tails and nonstationarity can create apparent multifractality. No trading signal or significance claim.')
         st.download_button('Export spectrum',pd.DataFrame({'q':q,'h':h,'alpha':a,'f':f}).to_csv(index=False),'mfdfa.csv'); return
     asset=st.selectbox('Market',list(PRODUCTS),key='mm161_asset'); key='mm161_raw_'+asset
-    if st.button('Capture recent Coinbase trades',key='mm161_capture'):
+    if st.button('Capture simulated trades',key='mm161_capture'):
         try: fetch_flow.clear(); st.session_state[key]=fetch_flow(asset)
         except Exception as e: st.error(str(e))
     raw=st.session_state.get(key,st.session_state.get('mm14_history_'+asset,{}).get('trades',[])); d=flow_metrics(raw)
@@ -1281,12 +1297,12 @@ def calibrated162_ui():
     def plot(fig,title):
         fig.update_layout(template='plotly_dark',title=title,height=390,paper_bgcolor='#101c2a',plot_bgcolor='#101c2a'); st.plotly_chart(fig,use_container_width=True)
     if tab=='GARCH & regimes':
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','NQ=F','GC=F','ES=F','SPY'],key='mm162_symbol')
+        symbol=st.selectbox('Instrument',[*FX.values(),'NQ=F','GC=F','ES=F','SPY'],key='mm162_symbol')
         horizon=st.slider('Forecast bars',5,90,30,key='mm162_horizon')
         try:
             d=research16_prices(symbol); x=np.log(d.Close.where(d.Close>0)).diff().dropna(); split=int(len(x)*.8); train=x.iloc[:split]; test=x.iloc[split:]; mu,w,a,b,h=garch162(train)
         except Exception as e: st.warning(str(e)); return
-        annual=365 if symbol.endswith('-USD') else 252
+        annual=252
         nxt=w+a*(train.iloc[-1]-mu)**2+b*h[-1]; held=[]
         for v in test: held.append(nxt); nxt=w+a*(v-mu)**2+b*nxt
         hist=pd.Series(np.sqrt(np.r_[h,held]*annual)*100,index=x.index); thresholds=np.quantile(hist.iloc[:split],[.33,.67]); regime='Low' if hist.iloc[-1]<thresholds[0] else 'High' if hist.iloc[-1]>thresholds[1] else 'Moderate'
@@ -1299,7 +1315,7 @@ def calibrated162_ui():
         st.dataframe(pd.DataFrame({'Model':['GARCH','Constant training variance'],'Holdout QLIKE':[np.mean(np.log(hv)+realized/hv),np.mean(np.log(baseline)+realized/baseline)]}),hide_index=True)
         st.caption(f'Gaussian likelihood; mean fixed to training average. Chronological 80/20 split; parameters frozen in holdout. Lower QLIKE is better. Regime cutoffs are training terciles, not latent states. Data through {x.index[-1]}. Omega={w:.6g}.')
         st.download_button('Export volatility history',hist.rename('annualized_vol_pct').to_csv(),'garch_volatility.csv'); return
-    symbol=st.text_input('Options ticker','IBIT',key='mm162_options').strip().upper(); beta=st.slider('Fixed beta',0.,1.,.7,key='mm162_beta'); rate=st.number_input('Risk-free rate (%)',-5.,25.,4.,key='mm162_rate'); div=st.number_input('Dividend yield (%)',0.,30.,0.,key='mm162_div')
+    symbol=st.text_input('Options ticker','SPY',key='mm162_options').strip().upper(); beta=st.slider('Fixed beta',0.,1.,.7,key='mm162_beta'); rate=st.number_input('Risk-free rate (%)',-5.,25.,4.,key='mm162_rate'); div=st.number_input('Dividend yield (%)',0.,30.,0.,key='mm162_div')
     if st.button('Load options',key='mm162_load'):
         try: st.session_state['mm162_data']=(symbol,derivatives_data(symbol,8))
         except Exception as e: st.session_state.pop('mm162_data',None); st.error(str(e))
@@ -1465,13 +1481,13 @@ def strategy17_ui():
     st.header('Quantitative strategy development'); st.caption('V17.0 | Integrated long-only research | No order execution')
     st.info('Configure rules before evaluating the holdout. Repeatedly tuning against the holdout invalidates its independence.')
     with st.form('strategy17_form'):
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','SPY','QQQ','GLD','AAPL','NVDA'])
+        symbol=st.selectbox('Instrument',[*FX.values(),'SPY','QQQ','GLD','AAPL','NVDA'])
         a,b,c=st.columns(3); fast=a.number_input('Fast window',2,60,10); slow=b.number_input('Slow window',10,150,40); fee=c.number_input('One-way cost (bps)',0.,100.,10.)
         a,b,c=st.columns(3); exposure=a.slider('Maximum exposure',.05,1.,.8); target=b.slider('Annual volatility target',.05,1.,.2); split=c.slider('Training fraction',.5,.8,.7)
         capital=st.number_input('Reference capital ($)',100.,1e8,25000.); run=st.form_submit_button('Run strategy research')
     if run:
         try:
-            d=research16_prices(symbol); periods=365 if symbol.endswith('-USD') else 252
+            d=research16_prices(symbol); periods=252
             net,w,cut=strategy17_run(d.Close,fast,slow,fee,exposure,target,split,periods)
             st.session_state['strategy17_result']=(net,w,cut,dict(symbol=symbol,fast=fast,slow=slow,fee_bps=fee,exposure=exposure,target=target,split=split,capital=capital,periods=periods))
         except Exception as e: st.error(str(e)); return
@@ -1529,7 +1545,7 @@ def optimization171_ui():
     st.header('Quantitative strategy optimization'); st.caption('V17.1 | Training-only grid search | Research only')
     st.info('All candidates use identical evaluation dates. Only the training winner is evaluated on the holdout. Repeated holdout inspection can still cause selection bias.')
     with st.form('opt171_form'):
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','SPY','QQQ','GLD','AAPL','NVDA'])
+        symbol=st.selectbox('Instrument',[*FX.values(),'SPY','QQQ','GLD','AAPL','NVDA'])
         strategy=st.selectbox('Strategy',['Ensemble','Trend','Momentum','Mean reversion']); objective=st.selectbox('Training objective',['Sharpe','Return','Drawdown'])
         fasts=st.multiselect('Fast windows',[5,10,15,20,25,30,40,50,60],default=[5,10,20,30]); slows=st.multiselect('Slow windows',[20,30,40,50,60,80,100,120,150],default=[40,60,80,100])
         a,b,c=st.columns(3); fee=a.number_input('One-way cost (bps)',0.,100.,10.); exposure=b.slider('Exposure cap',.05,1.,.8); target=c.slider('Volatility target',.05,1.,.2)
@@ -1537,7 +1553,7 @@ def optimization171_ui():
     if run:
         try:
             with st.spinner('Evaluating training grid...'):
-                d=research16_prices(symbol); result=optimization171_run(d.Close,fasts,slows,fee,exposure,target,split,365 if symbol.endswith('-USD') else 252,strategy,objective)
+                d=research16_prices(symbol); result=optimization171_run(d.Close,fasts,slows,fee,exposure,target,split,252,strategy,objective)
             st.session_state['opt171_result']=(result,dict(symbol=symbol,strategy=strategy,objective=objective,fee=fee,exposure=exposure,target=target,split=split))
         except Exception as e: st.error(str(e)); return
     if 'opt171_result' not in st.session_state: return
@@ -1579,18 +1595,18 @@ def walkforward172_run(close, fasts, slows, fee, exposure, target, periods, stra
         eq=(1+x).cumprod(); sd=x.std()
         return {'Return':float(eq.iloc[-1]-1),'Sharpe':float(x.mean()/sd*np.sqrt(periods)) if sd>1e-12 else np.nan,'Drawdown':float((eq/eq.cummax().clip(lower=1)-1).min())}
     rows=[]; chunks=[]; drift=base_drift=bench_drift=0.; fixed=None
-    for start in range(warm+train,len(close)-test+1,test):
-        left=warm if expanding else start-train; end=start+test
-        rr=r.iloc[left:start]; scores=[]
+    for start in range(warm+train+1,len(close)-test+1,test):
+        left=warm if expanding else start-train-1; end=start+test
+        rr=r.iloc[left:start-1]; scores=[]
         for pair,w in candidates.items():
-            x,_=execute(w.iloc[left:start],rr); score=stats(x)[objective]
+            x,_=execute(w.iloc[left:start-1],rr); score=stats(x)[objective]
             if np.isfinite(score): scores.append((score,pair))
         if not scores: raise ValueError('No finite training score in fold.')
         score,pair=max(scores,key=lambda a:a[0]); fixed=pair if fixed is None else fixed
         rr=r.iloc[start:end]; w=candidates[pair].iloc[start:end]
         x,drift=execute(w,rr,drift); y,base_drift=execute(candidates[fixed].iloc[start:end],rr,base_drift); b,bench_drift=execute(np.full(len(rr),exposure),rr,bench_drift)
         chunks.append(pd.DataFrame({'Walk forward':x,'Fixed parameters':y,'Benchmark':b,'Exposure':w,'Fold':len(rows)+1}))
-        rows.append(dict(Fold=len(rows)+1,Train_start=str(close.index[left]),Train_end=str(close.index[start-1]),Test_start=str(close.index[start]),Test_end=str(close.index[end-1]),Fast=pair[0],Slow=pair[1],Training_score=score,**stats(x)))
+        rows.append(dict(Fold=len(rows)+1,Train_start=str(close.index[left]),Train_end=str(close.index[start-2]),Test_start=str(close.index[start]),Test_end=str(close.index[end-1]),Fast=pair[0],Slow=pair[1],Training_score=score,**stats(x)))
     if not chunks: raise ValueError('Insufficient history for a complete training and test window.')
     return pd.DataFrame(rows),pd.concat(chunks),fixed
 
@@ -1598,7 +1614,7 @@ def walkforward172_run(close, fasts, slows, fee, exposure, target, periods, stra
 def walkforward172_ui():
     st.header('Walk-forward optimization and validation'); st.caption('V17.2 | Sequential out-of-sample research')
     with st.form('wf172_form'):
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','SPY','QQQ','GLD','AAPL','NVDA']); strategy=st.selectbox('Strategy',['Ensemble','Trend','Momentum','Mean reversion']); objective=st.selectbox('Training objective',['Sharpe','Return','Drawdown'])
+        symbol=st.selectbox('Instrument',[*FX.values(),'SPY','QQQ','GLD','AAPL','NVDA']); strategy=st.selectbox('Strategy',['Ensemble','Trend','Momentum','Mean reversion']); objective=st.selectbox('Training objective',['Sharpe','Return','Drawdown'])
         fasts=st.multiselect('Fast windows',[5,10,15,20,30,40],default=[5,10,20]); slows=st.multiselect('Slow windows',[20,40,60,80,100,120],default=[40,60,80])
         a,b,c=st.columns(3); train=a.number_input('Training sessions',60,500,252); test=b.number_input('Test sessions',10,126,63); mode=c.selectbox('Window type',['Rolling','Expanding'])
         a,b,c=st.columns(3); fee=a.number_input('One-way cost (bps)',0.,100.,10.); exposure=b.slider('Exposure cap',.05,1.,.8); target=c.slider('Volatility target',.05,1.,.2)
@@ -1607,7 +1623,7 @@ def walkforward172_ui():
         try:
             cfg=dict(symbol=symbol,strategy=strategy,objective=objective,fasts=fasts,slows=slows,train=train,test=test,mode=mode,fee=fee,exposure=exposure,target=target)
             with st.spinner('Optimizing sequential windows...'):
-                result=walkforward172_run(research16_prices(symbol).Close,fasts,slows,fee,exposure,target,365 if symbol.endswith('-USD') else 252,strategy,objective,train,test,mode=='Expanding')
+                result=walkforward172_run(research16_prices(symbol).Close,fasts,slows,fee,exposure,target,252,strategy,objective,train,test,mode=='Expanding')
             st.session_state['wf172_result']=(result,cfg)
         except Exception as e: st.error(str(e)); return
     if 'wf172_result' not in st.session_state: return
@@ -1669,14 +1685,14 @@ def ml173_run(data, split=.7, threshold=.55, fee=10., exposure=.8, periods=252):
 def ml173_ui():
     st.header('Machine learning strategy construction'); st.caption('V17.3 | Chronological classification and simulated trading')
     with st.form('ml173_form'):
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','SPY','QQQ','GLD','AAPL','NVDA'])
+        symbol=st.selectbox('Instrument',[*FX.values(),'SPY','QQQ','GLD','AAPL','NVDA'])
         a,b,c=st.columns(3); split=a.slider('Training fraction',.5,.8,.7); threshold=b.slider('Long probability threshold',.5,.9,.55); fee=c.number_input('One-way cost (bps)',0.,100.,10.)
         exposure=st.slider('Exposure cap',.05,1.,.8); run=st.form_submit_button('Train and evaluate models')
     if run:
         try:
             cfg=dict(symbol=symbol,split=split,threshold=threshold,fee=fee,exposure=exposure)
             with st.spinner('Training models and evaluating holdout...'):
-                result=ml173_run(research16_prices(symbol),split,threshold,fee,exposure,365 if symbol.endswith('-USD') else 252)
+                result=ml173_run(research16_prices(symbol),split,threshold,fee,exposure,252)
             st.session_state['ml173_result']=(cfg,result)
         except Exception as e: st.error(str(e)); return
     if 'ml173_result' not in st.session_state: return
@@ -1736,12 +1752,12 @@ def portfolio174_run(net, cut, periods=252, cap=1., rf=0., shrink=.1, fee=10.):
 def portfolio174_ui():
     st.header('Multi-strategy portfolio optimization'); st.caption('V17.4 | Training-only allocation | Simulated strategy sleeves')
     with st.form('portfolio174_form'):
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','SPY','QQQ','GLD','AAPL','NVDA']); split=st.slider('Training fraction',.5,.8,.7)
+        symbol=st.selectbox('Instrument',[*FX.values(),'SPY','QQQ','GLD','AAPL','NVDA']); split=st.slider('Training fraction',.5,.8,.7)
         a,b,c=st.columns(3); cap=a.slider('Maximum sleeve weight',.25,1.,.6); shrink=b.slider('Covariance shrinkage',0.,1.,.1); rf=c.number_input('Annual risk-free rate (%)',0.,20.,0.)/100
         fee=st.number_input('Additional allocation cost (bps)',0.,100.,10.); capital=st.number_input('Reference capital ($)',100.,1e8,25000.); run=st.form_submit_button('Optimize portfolio')
     if run:
         try:
-            periods=365 if symbol.endswith('-USD') else 252
+            periods=252
             net,_,cut=strategy17_run(research16_prices(symbol).Close,10,40,10.,.8,.2,split,periods)
             result=portfolio174_run(net[['Trend','Momentum','Mean reversion','Benchmark']],cut,periods,cap,rf,shrink,fee)
             st.session_state['portfolio174_result']=(result,dict(symbol=symbol,split=split,cap=cap,shrink=shrink,rf=rf,fee=fee,capital=capital))
@@ -1791,7 +1807,7 @@ def stress175_run(close, confidence=.95, split=.7, volshock=2., corrshock=.75, m
 def stress175_ui():
     st.header('Strategy stress testing and market regimes'); st.caption('V17.5 | Historical and hypothetical risk | Simulation only')
     with st.form('stress175_form'):
-        symbol=st.selectbox('Instrument',['BTC-USD','ETH-USD','SOL-USD','SPY','QQQ','GLD','AAPL','NVDA']); years=st.selectbox('History (years)',[2,5,10],index=1)
+        symbol=st.selectbox('Instrument',[*FX.values(),'SPY','QQQ','GLD','AAPL','NVDA']); years=st.selectbox('History (years)',[2,5,10],index=1)
         a,b,c=st.columns(3); confidence=a.selectbox('Daily loss confidence',[.90,.95,.99],index=1); split=b.slider('Training fraction',.5,.8,.7); capital=c.number_input('Reference capital ($)',100.,1e8,25000.)
         a,b,c=st.columns(3); volshock=a.slider('Volatility multiplier',1.,4.,2.); corrshock=b.slider('Correlation convergence toward +1',0.,1.,.75); marketshock=c.slider('One-session market shock (%)',-50.,0.,-10.)/100
         run=st.form_submit_button('Run stress research')
@@ -1799,7 +1815,7 @@ def stress175_ui():
         try:
             import yfinance as yf
             d=yf.Ticker(symbol).history(period=f'{years}y',interval='1d',auto_adjust=True).dropna(subset=['Close']).iloc[:-1]
-            result=stress175_run(d.Close,confidence,split,volshock,corrshock,marketshock,365 if symbol.endswith('-USD') else 252)
+            result=stress175_run(d.Close,confidence,split,volshock,corrshock,marketshock,252)
             st.session_state['stress175_result']=(result,dict(symbol=symbol,years=years,confidence=confidence,split=split,capital=capital,volshock=volshock,corrshock=corrshock,marketshock=marketshock))
         except Exception as e: st.error(str(e)); return
     if 'stress175_result' not in st.session_state: return
@@ -1956,7 +1972,7 @@ def algo182_allocate(histories, signals, method, shrink=.15):
     else:
         x=pd.concat({k:histories[k].pct_change(fill_method=None) for k in names},axis=1).dropna().tail(120)
         if len(x)<60 or not np.isfinite(x.to_numpy()).all(): raise ValueError('Need 60 aligned daily returns for allocation')
-        mu=x.mean().to_numpy()*365; raw=x.cov().to_numpy()*365
+        mu=x.mean().to_numpy()*252; raw=x.cov().to_numpy()*252
         cov=(1-shrink)*raw+shrink*np.diag(np.diag(raw))+np.eye(n)*1e-9
         def var(w): return float(w@cov@w)
         def parity(w): return float(np.sum((w*(cov@w)/var(w)-1/n)**2))
@@ -1977,10 +1993,10 @@ def algo184_cycle(a, mode, threshold, cap, fee, slip, method, loss, emergency, p
         if emergency or a['halted']:
             signals[s]=0.; continue
         raw=yf.Ticker(PRODUCTS[s]).history(period='2y' if mode in ml_modes else '1y',interval='1d',auto_adjust=True).iloc[:-1]
-        d=raw.Close.dropna(); histories[s]=d
+        d=raw.Close.dropna(); histories[s]=d.rename_axis('Date').set_axis(d.index.tz_localize(None).normalize())
         if len(d)<60 or not np.isfinite(d).all() or (d<=0).any(): raise ValueError('Insufficient valid daily history')
         t=float(d.rolling(10).mean().iloc[-1]>d.rolling(40).mean().iloc[-1]); m=float(d.pct_change(10).iloc[-1]>0); z=(d.iloc[-1]-d.rolling(40).mean().iloc[-1])/max(d.rolling(40).std().iloc[-1],1e-12); r=float(z<-.5)
-        v=d.pct_change().rolling(40).std().iloc[-1]*np.sqrt(365); scale=min(1.,.2/max(v,1e-12))
+        v=d.pct_change().rolling(40).std().iloc[-1]*np.sqrt(252); scale=min(1.,.2/max(v,1e-12))
         if mode in ml_modes:
             info=algo181_predict(raw,mode); signals[s]=float(info['probability']>=threshold)*scale
             diagnostics.append(dict(asset=s,model=mode,threshold=threshold,signal=signals[s],**info)); continue
@@ -2088,7 +2104,7 @@ def account185_ui(key,kind):
 
 def algo18_ui():
     st.header('Integrated algorithmic paper trading'); st.caption('V18.6 | Timed active-session execution | Virtual funds only')
-    key='algo18_account'; assets=['BTC/USD','ETH/USD','SOL/USD']
+    key='algo18_account'; assets=list(PRODUCTS)
     account185_ui(key,'algo')
     if key not in st.session_state:
         capital=st.number_input('Starting virtual capital ($)',100.,1e8,25000.,key='algo18_capital')
@@ -2145,7 +2161,7 @@ def algo18_ui():
         st.dataframe(pd.DataFrame([dict(asset=s,quantity=p['qty'],basis=p['basis'],mark=a['marks'].get(s)) for s,p in a['positions'].items()]),hide_index=True)
         if a['history']: st.line_chart(pd.DataFrame(a['history']).set_index('time')[['equity']]); st.dataframe(pd.DataFrame(a['journal']),hide_index=True)
         st.download_button('Export virtual trade journal',pd.DataFrame(a['journal']).to_csv(index=False),'algo18_trades.csv'); st.download_button('Export account snapshot',json.dumps(a,indent=2),'algo18_account.json')
-        st.caption('Session account; download recovery backups to preserve balances between sessions. Each cycle uses completed daily signals and fresh Coinbase snapshots. Allocation uses up to 120 aligned daily asset returns, 15% covariance shrinkage and zero risk-free rate. Inactive sleeves remain in cash; signal-weighted mode also scales by signal strength. Risk parity is approximate. Actual exposure can exceed target after market moves or incomplete sales. Models refit each cycle; probabilities are not calibrated. Depth fills are hypothetical; active-session timers only; no independent background execution. A stop cannot guarantee liquidation or cap losses. Existing paper trading account is separate.')
+        st.caption('Session account; download recovery backups to preserve balances between sessions. Each cycle uses completed daily signals and fresh Simulated tapes. Allocation uses up to 120 aligned daily asset returns, 15% covariance shrinkage and zero risk-free rate. Inactive sleeves remain in cash; signal-weighted mode also scales by signal strength. Risk parity is approximate. Actual exposure can exceed target after market moves or incomplete sales. Models refit each cycle; probabilities are not calibrated. Depth fills are hypothetical; active-session timers only; no independent background execution. A stop cannot guarantee liquidation or cap losses. Existing paper trading account is separate.')
     st.session_state['algo184_manual_consumed']=False
     if hasattr(st,'fragment'):
         st.fragment(run_every=interval if st.session_state.get(runkey,False) else None)(render)()
@@ -2332,7 +2348,7 @@ def professional20_replay(data, capital=25000., fee=10., exposure=.8, fast=10, s
 
 
 def professional20_ui():
-    st.header('Professional command center'); st.caption('V20.0 | Shared crypto OMS and separate historical cross-asset research')
+    st.header('Professional command center'); st.caption('V20.0 | Simulated USD cash OMS and separate historical cross-asset research')
     tab, research, audit=st.tabs(['Unified execution','Multi-asset research','Account audit'])
     with tab:
         a=st.session_state.get('oms183_account'); running=st.session_state.get('pro20_running',False)
@@ -2416,7 +2432,7 @@ def intelligence201_ui():
     try: r,rank,corr=intelligence201_stats(st.session_state['intel201_data'])
     except Exception as e: st.error(str(e)); return
     asset=st.selectbox('Distribution / risk asset',list(r.columns),key='intel201_asset'); x=r[asset]; mu=x.mean(); sd=x.std(ddof=1)
-    st.caption(f'Common sample: {r.index[0].date()} – {r.index[-1].date()} | USD ETF price returns, excluding distributions; not local index returns.')
+    st.caption(f'Common sample: {r.index[0].date()} – {r.index[-1].date()} | Adjusted USD ETF returns; not local index returns.')
     a,b,c,d=st.columns(4); a.metric('20-session return',f'{rank[asset]:.2f}%'); b.metric('Annualized volatility',f'{sd*np.sqrt(252):.2%}'); c.metric('Daily 95% loss VaR',f'{-x.quantile(.05):.2%}'); d.metric('Observations',len(x))
     def plot(fig,title,height=350):
         fig.update_layout(template='plotly_dark',title=title,paper_bgcolor='#090d15',plot_bgcolor='#090d15',height=height,margin=dict(l=35,r=20,t=45,b=35)); st.plotly_chart(fig,use_container_width=True)
@@ -2451,7 +2467,8 @@ def main():
     [data-testid="stMetric"] label, [data-testid="stMetricValue"] {color:#e5edf5;}
     [data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;font-size:1.4rem;}
     [data-testid="stDataFrame"] {border:1px solid #30465b;border-radius:5px;}
-    </style><div style="background:#091624;border:1px solid #30465b;border-left:4px solid #36c99a;padding:20px 24px;margin-bottom:16px;border-radius:6px;color:#e5edf5"><div style="font-size:11px;letter-spacing:3px;color:#75d8bc">AXIOM / QUANTITATIVE INTELLIGENCE</div><div style="font-size:30px;font-weight:650">Quantitative Trading <span style="font-size:14px;color:#75d8bc">V37.0</span></div><div style="font-size:12px;color:#a9bdcf">INSTITUTIONAL RESEARCH DESK · SIMULATION ONLY</div></div>""",unsafe_allow_html=True)
+    </style><div style="background:#091624;border:1px solid #30465b;border-left:4px solid #36c99a;padding:20px 24px;margin-bottom:16px;border-radius:6px;color:#e5edf5"><div style="font-size:11px;letter-spacing:3px;color:#75d8bc">AXIOM / QUANTITATIVE INTELLIGENCE</div><div style="font-size:30px;font-weight:650">Quantitative Trading <span style="font-size:14px;color:#75d8bc">V47.0</span></div><div style="font-size:12px;color:#a9bdcf">INSTITUTIONAL RESEARCH DESK · SIMULATION ONLY</div></div>""",unsafe_allow_html=True)
+    st.caption('Classic tools · All book depth, prints and order matching are simulated in USD. Daily downloads are separate. Use Market maker for event replay and USD/JPY.')
     groups21={'Overview': ['Quantitative intelligence dashboard', 'Professional command center', 'Unified quantitative trading terminal', 'Institutional trading desk'], 'Risk & execution': ['Institutional risk control center', 'Advanced order management system', 'Integrated algorithmic paper trading', 'Account backup & recovery', 'Order book & liquidity', 'Trading simulation', 'Avellaneda–Stoikov', 'Inventory & risk', 'Execution & costs', 'Paper trading'], 'Strategies & portfolios': ['Quantitative strategy development', 'Quantitative strategy optimization', 'Walk-forward optimization', 'Machine learning strategy construction', 'Multi-strategy portfolio optimization', 'Strategy stress testing and market regimes', 'Historical backtesting', 'Adaptive & machine learning'], 'Quantitative research': ['Advanced quantitative research', 'Advanced market microstructure', 'Calibrated stochastic volatility', 'Advanced futures backtesting', 'Statistical strategy diagnostics'], 'Market intelligence': ['Institutional workstation', 'Order flow intelligence', 'Global market intelligence', 'Derivatives intelligence', 'Command center']}
     division, page = st.session_state.get('v37_route', ('Overview','Quantitative intelligence dashboard'))
     if division not in groups21 or page not in groups21[division]:

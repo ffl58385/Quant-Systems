@@ -94,7 +94,7 @@ def qt_bar(data, title, horizontal=False, y_title=None):
     st.plotly_chart(fig,use_container_width=True,theme=None)
 
 st.sidebar.title("AXIOM RESEARCH")
-st.sidebar.caption("Market Intelligence | V37.0")
+st.sidebar.caption("Market Intelligence | V47.0")
 st.sidebar.markdown("**MARKET WORKSPACE**")
 
 ticker = st.sidebar.text_input(
@@ -116,7 +116,7 @@ show_ma = st.sidebar.checkbox(
     "Show Moving Averages", value=True
 )
 
-st.markdown('<div class="qt-kicker">RESEARCH WORKSTATION / V37.0</div>', unsafe_allow_html=True)
+st.markdown('<div class="qt-kicker">RESEARCH WORKSTATION / V47.0</div>', unsafe_allow_html=True)
 st.title("AXIOM | Market & Equity Research")
 st.markdown('<div class="qt-rule"></div>', unsafe_allow_html=True)
 st.caption("Equity research · Quantitative analytics · Global economics")
@@ -191,7 +191,8 @@ if page16 == 'Research dashboard':
     c.metric('SEC configuration','Set' if '@' in sec_agent() else 'Not set')
     st.caption('Configuration status is not a live connectivity test.')
     def open_workspace20(group):
-        st.session_state['workspace16']=group
+        st.session_state['ax_search']=''
+        st.session_state['v37_selection']='Research / '+groups16[group][0]
     descriptions={'Markets':'Prices, news, market intelligence and historical data.', 'Equity research':'Financial statements, valuation and downloadable research.', 'Portfolio & trading':'Allocation, risk, options and strategy backtests.', 'Personal':'Session-based watchlists and portfolio records.', 'Economics & data science':'Macro indicators, econometrics and machine learning.', 'Advanced derivatives':'Volatility surfaces, stochastic models and hedging.'}
     cols=st.columns(2)
     for i,(group,tools) in enumerate(groups16.items()):

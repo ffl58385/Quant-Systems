@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXIOM V47 · Sample sessions</title>
+<style>
+:root{color-scheme:dark;--bg:#080f19;--panel:#101c2a;--edge:#253447;--t:#eaf2fc;--dim:#98adc5;--mint:#5be0c0;--blue:#88abff;--red:#ff8499;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--t);font:14px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;margin:0}
+header{border-bottom:1px solid var(--edge);background:#0c1623}header>div,main{max-width:1440px;margin:auto;padding:0 clamp(15px,4vw,58px)}
+header>div,.brand,.flex,.tabs,.labels,.legend,.split,.inputs,.pill{display:flex;align-items:center;gap:15px}
+header>div{height:72px;gap:48px}.brand{letter-spacing:.15em;font-size:18px;font-weight:750;gap:10px}.brand small{font:12px var(--mono);color:var(--mint)}
+button,select{font:inherit;cursor:pointer}button{border:0;background:none;color:var(--dim);padding:0}button:hover{color:white}
+.tabs{gap:28px;height:100%}.tabs button{height:100%;font-weight:550;border-bottom:3px solid transparent;padding:3px 0 0}.tabs [aria-selected=true]{color:var(--mint);border-color:var(--mint)}
+.pill{margin-left:auto;font:11px var(--mono);color:var(--mint);letter-spacing:.08em;gap:8px}.pill:before{content:"";height:7px;width:7px;border-radius:50%;background:currentColor}
+main{padding-top:28px;padding-bottom:34px}h1,h2,p{margin:0}h1{font-size:clamp(26px,2.2vw,35px);letter-spacing:-.045em;font-weight:650;margin:3px 0}
+h2{letter-spacing:-.02em;font-size:16px;font-weight:600}p,small,label,.legend{color:var(--dim)}.eyebrow,label,.kicker{font:11px var(--mono);letter-spacing:.095em;text-transform:uppercase}.eyebrow{color:var(--mint)}.split{justify-content:space-between;flex-wrap:wrap}
+.inputs{gap:14px;flex-wrap:wrap}select{display:block;border:1px solid #35475c;color:var(--t);padding:10px 29px 10px 12px;border-radius:6px;background:var(--panel);min-width:175px;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin-top:7px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--edge);background:#0e1927;border-radius:10px;margin:23px 0 16px;padding:19px 0}
+.cards>div{padding:0 clamp(12px,1.6vw,26px)}.cards>div+div{border-left:1px solid var(--edge)}.cards strong{display:block;font:500 clamp(21px,2.2vw,30px)/1.32 var(--mono);letter-spacing:-.055em;margin:4px 0}.cards span,.cards small{font-size:13px;color:var(--dim)}
+.good{color:var(--mint)}.bad{color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(302px,1fr);gap:16px}
+section{padding:20px 22px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;min-width:0}
+.chart{position:relative;margin:12px -5px 0;height:280px}canvas{display:block;width:100%;height:100%}.legend{font-size:12px;gap:17px}
+.legend span:before{display:inline-block;content:"";width:15px;height:3px;background:var(--mint);margin:0 7px 3px 0}.legend span+span:before{background:var(--blue)}
+input{accent-color:var(--mint);width:100%;margin:9px 0}.row{padding:10px 0;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--dim);font-size:13px}
+.row b{font:14px var(--mono);text-align:right;color:var(--t)}.row:last-child{border:0}
+#details h2{margin-bottom:12px}#state{color:var(--mint);font:12px var(--mono)}
+#details p{font-size:13px;margin:12px 0 0}.btn{font-size:12px;color:var(--mint);border:1px solid #31564f;padding:5px 10px;border-radius:5px}
+#lower{margin-top:16px}#lower .split{margin-bottom:8px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}td,th{text-align:right;padding:10px 12px;font:13px var(--mono);border-top:1px solid #26384a}td:first-child,th:first-child{text-align:left;padding-left:0}th{color:var(--dim);border:none}tr.chosen td{color:var(--mint)}.tablebox{overflow-x:auto}#foot{margin:16px 0 0;font-size:12px;max-width:1040px}#hint{color:var(--dim);font:12px var(--mono)}.intro{font-size:13px}.rail{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+@media(max-width:940px){.grid{grid-template-columns:1fr}header>div{gap:24px}.cards small{display:none}.pill{font-size:10px}section{padding:18px}.chart{height:240px}}
+@media(max-width:690px){header>div{height:auto;flex-wrap:wrap;padding-top:14px;gap:12px}.tabs{order:3;flex-basis:100%;height:38px}.cards{grid-template-columns:1fr 1fr;row-gap:13px;padding:12px 0}.cards>div:nth-child(3){border:0}.cards span{font-size:12px}main{padding-top:20px}select{min-width:130px;max-width:100%;font-size:13px}.inputs label{width:100%}.inputs{display:grid;grid-template-columns:1fr 1fr;width:100%}.inputs select{width:100%}.legend{gap:12px}.chart{height:210px}.split{gap:10px}#hint{font-size:10px}.brand{font-size:16px}.pill{letter-spacing:0}}
+</style>
+<header><div>
+<div class="brand"><svg viewBox="0 0 32 28" width="30" height="28" aria-hidden="true"><path fill="#5be0c0" d="M0 26 14 2h5L5 26zM11 26l10-17 10 17h-6l-4-7-4 7z"/></svg> AXIOM <small>V47</small></div>
+<nav class="tabs" aria-label="Sample results"><button id="mm" aria-selected="true">Market maker</button><button id="lab" aria-selected="false">Strategy lab</button></nav>
+<div class="pill">SYNTHETIC DATA</div>
+</div></header>
+<main>
+<div class="split"><div><div id="key" class="eyebrow"></div><h1 id="title"></h1><p id="subtitle" class="intro"></p></div><div id="inputs" class="inputs"></div></div>
+<div id="cards" class="cards"></div>
+<div class="grid">
+<section><div class="split"><h2 id="ctitle"></h2><div id="legend" class="legend"></div></div>
+<div class="chart"><canvas id="plot" aria-label="Comparison of two simulated results over the selected sample"></canvas></div>
+<input id="scrub" type="range" min="0" aria-label="Inspect the sample">
+<div class="rail"><span id="hint"></span><button id="jump" class="btn"></button></div></section>
+<section id="details"></section>
+</div>
+<section id="lower"></section><p id="foot"></p>
+</main>
+<script>
+const R=/*REPORT_DATA*/;
+const el=id=>document.getElementById(id), put=(id,t)=>el(id).innerHTML=t, keys=Object.keys;
+let mode='mm', market='USD/JPY',scenario='Normal session',basket=keys(R.lab)[0],strat='Risk blend',points=[],selected=0,focus=0;
+const money=x=>(x<-.00499?'−':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),
+pct=x=>x==null?'—':(100*x).toFixed(2)+'%', tone=x=>x<0?'bad':x>0?'good':'',
+num=x=>x==null?'—':x.toLocaleString('en-US',{maximumFractionDigits:2}),
+card=(n,v,h,c='')=>'<div><span>'+n+'</span><strong class="'+c+'">'+v+'</strong><small>'+h+'</small></div>',
+row=(n,v)=>'<div class="row">'+n+'<b>'+v+'</b></div>',
+table=(head,data)=>'<div class="tablebox"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+data.map(v=>'<tr class="'+(v[0]===strat?'chosen':'')+'">'+v.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>',
+select=(label,id,options,chosen)=>'<label>'+label+'<select id="'+id+'">'+options.map(k=>'<option '+(k===chosen?'selected':'')+'>'+k+'</option>').join('')+'</select></label>';
+function render(){
+ const mm=mode==='mm';
+ el('mm').setAttribute('aria-selected',mm);el('lab').setAttribute('aria-selected',!mm);
+ if(mm){
+  const m=R.books[market],s=m.samples[scenario],a=s.a,f=s.f,x=a['Net USD'],delta=x-f['Net USD'];
+  put('key',m.group+' &nbsp; / &nbsp; 1,500 events'); put('title',market+' &nbsp;·&nbsp; Quote replay'); put('subtitle',m.label+' &nbsp; / &nbsp; '+num(m.unit)+' units per clip &nbsp; / &nbsp; '+m.tick+' tick');
+  put('inputs',select('Instrument','asset',keys(R.books),market)+select('Session','case',keys(m.samples),scenario));
+  el('asset').onchange=e=>{market=e.target.value;render()};el('case').onchange=e=>{scenario=e.target.value;render()};
+  put('cards',card('Adaptive net P&L',money(x),'After fees and hedging',tone(x))+card('vs. fixed spread',money(delta),'Same tape and limits',tone(delta))+card('Maker fills',num(a['Maker fills']),'Passive trades only')+card('Max drawdown',money(a['Max drawdown USD']),'Peak to trough'));
+  put('ctitle','Cumulative P&L · USD'); put('legend','<span>Adaptive</span><span>Fixed</span>');
+  points=s.rows;focus=points.findIndex(v=>v[7]===(s.firstAlert??750));if(focus<0)focus=Math.floor(points.length/2);
+  selected=s.firstAlert==null?points.length-3:focus;
+  put('hint','Drag to inspect an event');put('jump',s.firstAlert==null?'Jump to middle':'Jump to first alert');
+  const fields=['Net USD','Max drawdown USD','Maker fills','Fees USD','5-event markout USD / fill','Ending units'];
+  put('lower','<div class="split"><h2>Session comparison</h2><small>Same instrument and event sequence</small></div>'+table(['Policy','Net P&L','Drawdown','Maker fills','Fees','5-event markout / fill','End units'],[a,f].map((v,i)=>[i?'Fixed':'Adaptive',...fields.map((k,j)=>[2,5].includes(j)?num(v[k]):v[k]==null?'—':money(v[k]))]))+
+   '<p class="intro">Adaptive P&L includes '+money(s.pnl[0])+' of passive edge, '+money(s.pnl[1])+' from inventory moves, '+money(s.pnl[2])+' from hedges and exits, less '+money(s.pnl[3])+' in fees.</p>');
+  put('foot','Offline sample from AXIOM V47 · Synthetic session 47. The chart shows sampled events. Summary figures use all 1,500 events. Fees, order priority, liquidity, timing and fills are simulated. The five-event markout measures how far prices moved in the maker’s favor per fill before fees. This file sends no orders.');
+ }else{
+  const d=R.lab[basket],a=d.table.find(v=>v.Strategy===strat),baseline=d.table.find(v=>v.Strategy==='Equal weight'),x=a['Net return'];
+  put('key','Walk-forward tests &nbsp; / &nbsp; '+d.dates.length+' periods');put('title','Strategy comparison');put('subtitle',d.names.join('  ·  '));
+  put('inputs',select('Universe','uni',keys(R.lab),basket)+select('Strategy','strat',keys(d.equity),strat));
+  el('uni').onchange=e=>{basket=e.target.value;render()};el('strat').onchange=e=>{strat=e.target.value;render()};
+  put('cards',card('Net return',pct(x),strat,tone(x))+card('vs. benchmark',((x-baseline['Net return'])*100).toFixed(2)+' pp','Equal-weight basket',tone(x-baseline['Net return']))+card('Max drawdown',pct(a['Max drawdown']),'Peak to trough')+card('Double cost',pct(a['Double cost']),'Same target positions',tone(a['Double cost'])));
+  put('ctitle','Growth of $1');put('legend','<span>'+strat+'</span><span>Equal weight</span>');
+  points=d.dates.map((t,i)=>[d.equity[strat][i],d.equity['Equal weight'][i],t]);selected=points.length-1;focus=Math.floor(points.length/2);
+  put('hint','Drag to inspect a session');put('jump','Jump to middle');
+  put('lower','<div class="split"><h2>Out-of-sample ranking</h2><small>Sorted by annualized Sharpe</small></div>'+table(['Strategy','Net return','Max drawdown','Sharpe','Double cost','Volatility'],d.table.map(v=>[v.Strategy,pct(v['Net return']),pct(v['Max drawdown']),num(v.Sharpe),pct(v['Double cost']),pct(v.Volatility)])));
+  put('foot','Offline sample from AXIOM V47 · Synthetic daily prices, seed 47. The first pair in each basket drives the pairs model. Three core classifiers, 63-session refits, 1.2 bps each way, 2% annual stock borrow and zero FX carry. The benchmark rebalances daily. Blank ratios indicate insufficient variation. Past simulations do not establish future returns.');
+ }
+ el('scrub').max=mm?1499:points.length-1;inspect(selected)
+}
+function inspect(i){
+ selected=i;const r=points[i];el('scrub').value=mode==='mm'?r[7]:i;
+ if(mode==='mm'){
+  const m=R.books[market],px=x=>x==null?'—':x.toFixed(Math.max(1,Math.round(-Math.log10(m.tick))));
+  const msg=r[5]!=='Quoting'?'New quotes are paused at this point. Existing risk can still move with the market.':r[4]>0?'The maker holds a long position. Inventory pressure shifts quotes lower to encourage selling.':r[4]<0?'The maker holds a short position. Inventory pressure shifts quotes higher to encourage buying.':'Inventory is flat. Depth imbalance and volatility can still move the quotes.';
+  put('details','<div class="split"><h2>Event '+r[7]+'</h2><div id="state">'+r[5]+'</div></div>'+row('Midpoint',px(r[6]))+row('Next bid',px(r[2]))+row('Next ask',px(r[3]))+row('Inventory',num(r[4]))+row('Adaptive P&L',money(r[0]))+row('Fixed P&L',money(r[1]))+'<p>'+msg+'</p>');
+ }else{
+  const a=R.lab[basket].table.find(v=>v.Strategy===strat);
+  put('details','<div class="split"><h2>'+strat+'</h2><div id="state">'+r[2]+'</div></div>'+row('Growth of $1',money(r[0]))+row('Benchmark',money(r[1]))+row('Return to date',pct(r[0]-1))+row('Benchmark to date',pct(r[1]-1))+row('Full-period Sharpe',num(a.Sharpe))+row('Full-period turnover',num(a.Turnover)+'×')+'<p>The model decides at one close, trades at the next close and earns the following price change. The ranking uses the full test period.</p>');
+ }
+ draw()
+}
+function draw(){
+ const cn=el('plot'),g=cn.getContext('2d'),W=cn.clientWidth,H=cn.clientHeight,ratio=window.devicePixelRatio||1;
+ cn.width=Math.round(W*ratio);cn.height=Math.round(H*ratio);g.scale(ratio,ratio);
+ const left=66,right=W-13,top=14,bottom=H-25,mm=mode==='mm';
+ const vals=points.flatMap(v=>v.slice(0,2));vals.push(mm?0:1);
+ const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo||1)*.085,x=i=>left+(mm?points[i][7]/1499:i/(points.length-1))*(right-left),y=v=>bottom-(v-lo+pad)/(hi-lo+pad*2)*(bottom-top);
+ g.font='11px Menlo, monospace';g.textAlign='right';g.fillStyle='#94aaca';g.lineWidth=1;
+ for(let i=0;i<=4;i++){const v=lo-pad+(hi-lo+2*pad)*i/4,yy=y(v);g.fillText(num(v),left-10,yy+4);g.strokeStyle='#26364a';g.beginPath();g.moveTo(left,yy);g.lineTo(right,yy);g.stroke()}
+ g.textAlign='center';for(let a=0;a<=(W<480?2:4);a++){const fraction=a/(W<480?2:4),i=Math.round(fraction*(points.length-1));g.fillText(mm?Math.round(1499*fraction):points[i][2].slice(0,7),Math.min(left+fraction*(right-left),right-18),H-4)}
+ g.strokeStyle='#8ca1ba';g.setLineDash([3,4]);g.beginPath();g.moveTo(x(selected),top);g.lineTo(x(selected),bottom);g.stroke();g.setLineDash([]);
+ for(let k of [1,0]){
+  g.strokeStyle=g.fillStyle=k?'#88abff':'#5be0c0';g.lineWidth=1.9;g.beginPath();points.forEach((r,i)=>i?g.lineTo(x(i),y(r[k])):g.moveTo(x(i),y(r[k])));g.stroke();
+  g.beginPath();g.arc(x(selected),y(points[selected][k]),4,0,Math.PI*2);g.fill()
+ }
+ cn.onpointerdown=e=>{const xx=e.clientX-cn.getBoundingClientRect().left;let i=0;points.forEach((v,j)=>{if(Math.abs(x(j)-xx)<Math.abs(x(i)-xx))i=j});inspect(i)}
+}
+el('scrub').oninput=e=>{let k=Number(e.target.value);if(mode==='mm'){const pos=points.reduce((prior,r,j)=>Math.abs(r[7]-k)<Math.abs(points[prior][7]-k)?j:prior,0);inspect(pos);e.target.value=k}else inspect(k)};el('jump').onclick=()=>inspect(focus);
+el('mm').onclick=()=>{mode='mm';render()};el('lab').onclick=()=>{mode='lab';render()};window.onresize=draw;render()
+</script>
+</html>
