@@ -1,0 +1,47 @@
+AXIOM MAKER   /   V48
+A market-making simulator and read-only price desk
+
+START WITH THE REPLAY
+
+1. Open AXIOM_Maker_V48.html in Chrome or Safari. No installation or account is
+   needed. Keep USD/JPY and Flow-aware selected.
+2. Click Validation, then Run 30 sessions. In the Price jump row choose Replay.
+   Switch to Quotes and open Pricing inputs. Inspect the events before and
+   after the jump. The numbers across the top cover the whole simulation.
+3. Choose Trade log. Click a decision number to see the quote before a fill.
+   Under Quote desk, Stop at cursor lets you test an emergency stop.
+4. If you change settings, click Apply & replay. Refreshing the browser resets
+   the session. Use Full audit in Trade log to save a copy of a run.
+
+LOAD REAL FX PRICES ON A MAC
+
+1. Extract the ZIP first. Keep its files together.
+2. With Python 3.11 or newer installed, double-click Start_Maker.command.
+   It opens a private local page in your browser. Leave Terminal open.
+   If the page stays closed, open the local link printed in Terminal.
+3. Open Market data. Keep USD/JPY and GMO FX 1-minute history selected.
+   Press Load session for May 14, 2026. Try the Prices and Model tabs.
+4. For a current snapshot select GMO FX current quote and Get quote.
+   A closed or stale feed can still display the last price.
+5. Press Control+C in the launcher window to disconnect, then close the tab.
+
+If Finder cannot run the launcher, open Terminal, type cd followed by a space,
+drag the extracted folder into Terminal, then press Return. Run this command
+
+    bash Start_Maker.command
+
+If only the offline page opens, install Python from https://www.python.org/downloads/
+and rerun the launcher. The data bridge uses the Python standard library.
+On Windows, open a shell in the extracted folder and run py -3.12 app.py
+with the appropriate installed Python version.
+
+TRADELOCKER CAN STAY OFF
+
+You can use the desk without any broker account. TradeLocker_Demo.command
+is a separate optional Mac launcher for broker demo quotes. It will ask for
+a demo email, server and password privately in Terminal. Use only your demo
+credentials and keep them out of chat. See README.md before opting in.
+
+No real or demo orders can be sent by this release. Market data is separate
+from simulated trades. The prices on Quote desk are generated or supplied by
+your own event file. Real quote snapshots do not tell you if an order filled.

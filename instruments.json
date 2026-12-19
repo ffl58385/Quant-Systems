@@ -1,0 +1,146 @@
+{
+  "USD/JPY": {
+    "name": "US dollar / Japanese yen",
+    "group": "FX",
+    "tick": 0.001,
+    "unit": 10000,
+    "mult": 1,
+    "usdBase": true,
+    "anchor": 150
+  },
+  "AUD/USD": {
+    "name": "Australian dollar / US dollar",
+    "group": "Commodity FX",
+    "tick": 1e-05,
+    "unit": 10000,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 0.67
+  },
+  "USD/CAD": {
+    "name": "US dollar / Canadian dollar",
+    "group": "Commodity FX",
+    "tick": 1e-05,
+    "unit": 10000,
+    "mult": 1,
+    "usdBase": true,
+    "anchor": 1.36
+  },
+  "NZD/USD": {
+    "name": "New Zealand dollar / US dollar",
+    "group": "Commodity FX",
+    "tick": 1e-05,
+    "unit": 10000,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 0.61
+  },
+  "EUR/USD": {
+    "name": "Euro / US dollar",
+    "group": "FX",
+    "tick": 1e-05,
+    "unit": 10000,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 1.08
+  },
+  "GBP/USD": {
+    "name": "British pound / US dollar",
+    "group": "FX",
+    "tick": 1e-05,
+    "unit": 10000,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 1.28
+  },
+  "GC": {
+    "name": "Gold futures · 100 oz",
+    "group": "Futures",
+    "tick": 0.1,
+    "unit": 1,
+    "mult": 100,
+    "usdBase": false,
+    "anchor": 2600
+  },
+  "CL": {
+    "name": "WTI crude futures · 1,000 bbl",
+    "group": "Futures",
+    "tick": 0.01,
+    "unit": 1,
+    "mult": 1000,
+    "usdBase": false,
+    "anchor": 75
+  },
+  "SPY": {
+    "name": "S&P 500 ETF",
+    "group": "ETF",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 550
+  },
+  "EWJ": {
+    "name": "Japan equity ETF",
+    "group": "ETF",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 70
+  },
+  "GLD": {
+    "name": "Gold ETF",
+    "group": "ETF",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 240
+  },
+  "USO": {
+    "name": "US Oil Fund",
+    "group": "ETF",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 72
+  },
+  "AAPL": {
+    "name": "Apple",
+    "group": "Stock",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 210
+  },
+  "MSFT": {
+    "name": "Microsoft",
+    "group": "Stock",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 435
+  },
+  "NVDA": {
+    "name": "NVIDIA",
+    "group": "Stock",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 135
+  },
+  "TM": {
+    "name": "Toyota ADR",
+    "group": "Stock",
+    "tick": 0.01,
+    "unit": 100,
+    "mult": 1,
+    "usdBase": false,
+    "anchor": 190
+  }
+}

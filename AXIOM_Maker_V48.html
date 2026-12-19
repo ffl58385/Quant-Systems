@@ -1,0 +1,3124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AXIOM Maker · V48</title>
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --bg: #080f17;
+  --panel: #101b27;
+  --edge: #243444;
+  --faint: #1e2d3c;
+  --text: #eaf2fa;
+  --dim: #96abc0;
+  --teal: #64e4be;
+  --blue: #86abff;
+  --red: #ff8495;
+  --gold: #efbd72;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.48 -apple-system,
+    BlinkMacSystemFont,
+    Inter,
+    "Segoe UI",
+    sans-serif;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+select,
+input {
+  color: inherit;
+  font: inherit;
+}
+button,
+select,
+summary,
+input[type="range"] {
+  cursor: pointer;
+}
+button {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+input,
+select,
+.btn,
+.stop,
+.square {
+  background: #142232;
+  border: 1px solid #314457;
+  padding: 9px 13px;
+  border-radius: 7px;
+  font-size: 13px;
+  min-height: 39px;
+  max-width: 100%;
+}
+select {
+  padding-right: 26px;
+}
+button:hover:not(:disabled),
+select:hover {
+  border-color: var(--dim);
+  filter: brightness(1.18);
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+header {
+  background: #0c1520;
+  border-bottom: 1px solid var(--edge);
+}
+.headinner,
+main {
+  max-width: 1620px;
+  margin: auto;
+  padding: 0 clamp(16px, 3.8vw, 62px);
+}
+.headinner,
+.logo,
+.flex,
+nav,
+.badge,
+.toolbar,
+.bar,
+.inst,
+.strip,
+.legend,
+.inputs,
+.switch,
+.btn,
+.pageintro,
+footer,
+#player,
+.row,
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.headinner {
+  height: 69px;
+  gap: 4vw;
+}
+.logo {
+  font-size: 17px;
+  font-weight: 760;
+  letter-spacing: 0.13em;
+  gap: 9px;
+}
+.logo b {
+  font-weight: 450;
+  color: #a3b7cb;
+  letter-spacing: 0.12em;
+  font-size: 13px;
+}
+.logo small,
+.tag {
+  font: 11px var(--mono);
+  color: var(--teal);
+  padding: 3px 6px;
+  border: 1px solid #24504b;
+  border-radius: 5px;
+  background: #11312e;
+}
+nav {
+  height: 100%;
+  gap: clamp(15px, 2.4vw, 38px);
+}
+nav button {
+  height: 100%;
+  color: var(--dim);
+  font-weight: 550;
+  font-size: 14px;
+  border-bottom: 3px solid transparent;
+  padding-top: 3px;
+}
+nav button[aria-current] {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.badge,
+#connection,
+.strip,
+.sub,
+.hint,
+.muted,
+footer,
+small,
+.legend,
+p {
+  color: var(--dim);
+}
+.badge,
+#connection,
+.strip {
+  letter-spacing: 0.07em;
+  font: 11px var(--mono);
+}
+.badge {
+  margin-left: auto;
+  gap: 8px;
+}
+i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.badge i {
+  color: var(--teal);
+}
+main {
+  padding-top: 23px;
+}
+.bar,
+.toolbar,
+.pageintro,
+.row,
+footer {
+  justify-content: space-between;
+}
+.bar,
+.inputs,
+.toolbar,
+.pageintro,
+.flex,
+.strip,
+.legend,
+footer {
+  flex-wrap: wrap;
+}
+.toolbar {
+  gap: 14px;
+}
+.inst {
+  gap: 14px;
+}
+#symbol {
+  font-size: 26px;
+  font-weight: 640;
+  letter-spacing: -0.04em;
+  border: 0;
+  background: var(--bg);
+  padding: 0 6px 0 0;
+  max-width: 179px;
+}
+#symbol option {
+  font-size: 15px;
+}
+.inst > div {
+  border-left: 1px solid #314357;
+  padding-left: 16px;
+  font-size: 13px;
+}
+.inst b {
+  font-weight: 530;
+}
+.muted,
+.hint,
+.sub,
+small,
+footer {
+  font-size: 12px;
+}
+.strip {
+  margin: 16px 0 14px;
+  line-height: 1.35;
+}
+.strip b,
+.good,
+.link {
+  color: var(--teal);
+}
+.bad {
+  color: var(--red);
+}
+.warn {
+  color: var(--gold);
+}
+.blue {
+  color: var(--blue);
+}
+.strip b {
+  letter-spacing: 0.085em;
+  font-weight: 500;
+}
+.strip span + span,
+.strip b + span {
+  padding-left: 12px;
+  border-left: 1px solid #314357;
+}
+.btn {
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+.primary,
+.square {
+  background: var(--teal);
+  border-color: transparent;
+  color: #061c18;
+  font-weight: 650;
+}
+.stop {
+  color: var(--red);
+  background: #2e1e2b;
+  border-color: #663646;
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.link {
+  font-weight: 500;
+  font-size: 13px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--edge);
+  background: linear-gradient(105deg, #122232, #0f1925);
+  padding: 17px 0;
+  border-radius: 11px;
+  margin-bottom: 16px;
+}
+.metrics > div {
+  padding: 0 clamp(12px, 1.55vw, 25px);
+  min-width: 0;
+}
+.metrics > div + div {
+  border-left: 1px solid #2b3c4d;
+}
+.metrics strong {
+  display: block;
+  font: 500 clamp(20px, 1.88vw, 30px) / 1.35 var(--mono);
+  letter-spacing: -0.055em;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.metrics span {
+  font-size: 13px;
+  color: #adbed0;
+}
+.mainGrid,
+.subGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(337px, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+section,
+dialog {
+  padding: 19px 22px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  min-width: 0;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+h2 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+h3 {
+  font-size: 14px;
+  color: var(--teal);
+  margin: 21px 0 4px;
+}
+.switch {
+  padding: 3px;
+  gap: 2px;
+  background: #09131e;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+.switch button {
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 4px;
+  color: var(--dim);
+}
+.switch [aria-pressed="true"] {
+  background: #22374a;
+  color: #eaf2fc;
+}
+.plot {
+  height: clamp(236px, 27vh, 340px);
+  position: relative;
+  margin: 0 -3px;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.tip {
+  position: absolute;
+  pointer-events: none;
+  padding: 9px 12px;
+  background: #07121ef5;
+  border: 1px solid #3d536b;
+  border-radius: 6px;
+  font: 12px/1.7 var(--mono);
+  box-shadow: 0 4px 20px #03090d60;
+}
+.legend {
+  font-size: 12px;
+  gap: 15px;
+  margin: 9px 0;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 13px;
+  height: 2px;
+  border-radius: 1px;
+}
+#player {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+  margin-top: 5px;
+  gap: 10px;
+}
+#player input {
+  min-height: 20px;
+  padding: 0;
+  flex: 1;
+  min-width: 30px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.square,
+#speed {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+}
+#speed {
+  width: 58px;
+  padding: 3px;
+  font-size: 12px;
+}
+.step {
+  font-size: 24px;
+  line-height: 1;
+  width: 24px;
+  color: #c0d1e3;
+}
+#count,
+.mono {
+  font: 12px var(--mono);
+  color: var(--dim);
+}
+#count {
+  white-space: nowrap;
+}
+.bbo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+.bbo > div {
+  padding: 10px 13px;
+  background: #112d2c;
+  border: 1px solid #1f4843;
+  border-radius: 7px;
+}
+.bbo > div + div {
+  background: #291e2a;
+  border-color: #45303e;
+}
+.bbo strong {
+  display: block;
+  font: 500 clamp(18px, 1.55vw, 24px) / 1.35 var(--mono);
+  letter-spacing: -0.05em;
+  margin: 2px 0;
+}
+.bbo label {
+  font: 11px var(--mono);
+  letter-spacing: 0.1em;
+}
+.row {
+  border-bottom: 1px solid var(--faint);
+  padding: 7px 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.row b {
+  font: 13px var(--mono);
+  text-align: right;
+  color: var(--text);
+}
+#inspector p {
+  font-size: 13px;
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+#inspector .bar span {
+  font: 12px var(--mono);
+}
+.overflow {
+  overflow: auto;
+  margin-top: 12px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+}
+th,
+td {
+  font: 12px var(--mono);
+  text-align: right;
+  padding: 11px 10px;
+  border-top: 1px solid #243548;
+}
+th {
+  font:
+    12px -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  border: 0;
+  color: var(--dim);
+  padding-top: 4px;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+td:last-child,
+th:last-child {
+  padding-right: 0;
+}
+.chosen td:first-child {
+  color: var(--teal);
+}
+#compare td:first-child {
+  font-family: inherit;
+  font-size: 13px;
+}
+.track {
+  height: 4px;
+  background: #24384c;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+#limits .row {
+  border: 0;
+  padding-bottom: 6px;
+}
+#limits {
+  margin-top: 6px;
+}
+#summary,
+#notice,
+.note {
+  background: #101f2b;
+  border-left: 3px solid #4c8f95;
+  padding: 11px 16px;
+  border-radius: 3px;
+  font-size: 13px;
+  color: #bfcede;
+}
+#notice {
+  color: var(--gold);
+  margin: 0 0 16px;
+  border-color: var(--gold);
+}
+footer {
+  padding: 20px 0 27px;
+  margin-top: 19px;
+  border-top: 1px solid var(--edge);
+}
+.pageintro {
+  padding: 4px 0 18px;
+}
+.pageintro p {
+  margin-top: 3px;
+}
+article > section {
+  margin-bottom: 16px;
+}
+article > section > p {
+  margin-top: 9px;
+}
+.inputs {
+  align-items: flex-end;
+  gap: 15px;
+}
+.inputs label,
+#params label {
+  color: var(--dim);
+  font-size: 12px;
+}
+label input:not([type="checkbox"]),
+label select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  color: var(--text);
+}
+#provider {
+  min-width: 260px;
+}
+#feedMsg {
+  margin: 12px 0;
+}
+#feedResult .plot {
+  height: 300px;
+}
+#providerList .row,
+#findings .row {
+  padding: 13px 0;
+  align-items: flex-start;
+}
+.row strong {
+  font-weight: 550;
+  color: var(--text);
+}
+#providerList .row b {
+  flex-shrink: 0;
+}
+.pages {
+  margin-top: 15px;
+}
+#pageNum {
+  font: 12px var(--mono);
+  color: var(--dim);
+}
+#batchOut .metrics {
+  margin-top: 16px;
+}
+dialog {
+  width: min(620px, 94%);
+  max-height: 90vh;
+  overflow: auto;
+  color: var(--text);
+  padding: 22px 25px;
+  box-shadow: 0 18px 110px #02050990;
+}
+dialog::backdrop {
+  background: #03090fba;
+  backdrop-filter: blur(3px);
+}
+dialog #configDesc {
+  margin: 6px 0 13px;
+}
+#params {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+#params label {
+  min-width: 0;
+}
+.checkbox {
+  font-size: 13px;
+  margin: 18px 0;
+}
+input[type="checkbox"] {
+  min-height: 0;
+  accent-color: var(--teal);
+}
+details {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+details > * {
+  margin-bottom: 8px;
+}
+#configError {
+  color: var(--red);
+  margin-bottom: 10px;
+}
+#seed {
+  width: 125px;
+}
+#upload {
+  width: 100%;
+}
+@media (max-width: 1050px) {
+  .headinner {
+    gap: 24px;
+  }
+  nav {
+    gap: 18px;
+  }
+  .badge {
+    font-size: 10px;
+  }
+  .mainGrid,
+  .subGrid {
+    grid-template-columns: minmax(0, 1.75fr) minmax(295px, 1fr);
+  }
+  section {
+    padding: 16px;
+  }
+  .metrics strong {
+    font-size: 21px;
+  }
+  .metrics small {
+    font-size: 11px;
+  }
+  #player {
+    gap: 6px;
+  }
+}
+@media (max-width: 850px) {
+  .mainGrid,
+  .subGrid {
+    grid-template-columns: 1fr;
+  }
+  .headinner {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    gap: 10px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 40px;
+    justify-content: space-between;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  .metrics small {
+    display: none;
+  }
+  .metrics span {
+    font-size: 12px;
+  }
+  .bbo strong {
+    font-size: 24px;
+  }
+  #controls {
+    width: 100%;
+  }
+  #controls select {
+    flex: 1;
+  }
+  .inputs label {
+    width: 100%;
+  }
+}
+@media (max-width: 630px) {
+  main {
+    padding-top: 16px;
+  }
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 0;
+    padding: 13px 0;
+  }
+  .metrics > div:nth-child(odd) {
+    border-left: 0;
+  }
+  .metrics strong {
+    font-size: 22px;
+    margin: 0;
+  }
+  .metrics > div:last-child:nth-child(odd) {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .metrics > div:last-child:nth-child(odd) strong {
+    font-size: 16px;
+  }
+  .inst {
+    gap: 8px;
+  }
+  .inst > div {
+    padding-left: 9px;
+    font-size: 12px;
+  }
+  #symbol {
+    max-width: 143px;
+    font-size: 21px;
+  }
+  .strip {
+    letter-spacing: 0;
+    gap: 7px;
+    font-size: 10px;
+  }
+  .strip b + span,
+  .strip span + span {
+    padding-left: 7px;
+  }
+  .logo {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .logo b {
+    font-size: 11px;
+  }
+  .badge {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  #controls {
+    gap: 7px;
+  }
+  #controls select {
+    padding: 6px;
+    font-size: 12px;
+    min-width: 0;
+  }
+  #controls .btn {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .btn svg {
+    display: none;
+  }
+  #params {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bar {
+    gap: 8px;
+  }
+  .switch button {
+    padding: 4px 8px;
+  }
+  .plot {
+    height: 220px;
+  }
+  .plotbox {
+    padding: 14px 12px;
+  }
+  .legend {
+    gap: 9px;
+    font-size: 11px;
+  }
+  #count {
+    font-size: 10px;
+  }
+  .square {
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+  }
+  #player {
+    gap: 4px;
+  }
+  #speed {
+    width: 48px;
+  }
+  .step {
+    width: 18px;
+  }
+  nav {
+    gap: 9px;
+  }
+  .subGrid section {
+    padding: 14px;
+  }
+  section h2 {
+    font-size: 15px;
+  }
+  #provider {
+    min-width: 0;
+  }
+  .row {
+    font-size: 12px;
+  }
+  #providerList .row {
+    flex-wrap: wrap;
+  }
+  th,
+  td {
+    padding: 9px 8px;
+  }
+  .pageintro h1 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 370px) {
+  nav button {
+    font-size: 11px;
+  }
+  .logo small,
+  .badge i {
+    display: none;
+  }
+  #controls {
+    flex-wrap: wrap;
+  }
+  #controls .btn {
+    width: 100%;
+  }
+}
+
+#riskDetails {
+  margin: 8px 0 0;
+  border: 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+#riskDetails summary {
+  width: max-content;
+  max-width: 100%;
+}
+#riskLog {
+  max-height: 280px;
+}
+#shadow {
+  margin: 16px 0;
+}
+#shadowText > p {
+  margin: 10px 0;
+}
+#shadowText .row b {
+  flex-shrink: 0;
+}
+#feedMsg {
+  overflow-wrap: anywhere;
+}
+#inspector p {
+  min-height: 3em;
+}
+#shadow .tag {
+  color: var(--blue);
+  background: #132745;
+  border-color: #324e72;
+}
+@media (max-width: 480px) {
+  .inputs button {
+    font-size: 12px;
+  }
+  .pageintro .flex {
+    gap: 8px;
+  }
+  .pageintro .flex select,
+  .pageintro .flex button {
+    padding: 8px;
+  }
+}
+
+.decisionInfo {
+  margin-top: 12px;
+  padding: 9px 0 0;
+}
+.decisionInfo summary {
+  color: var(--teal);
+  font-size: 12px;
+}
+.decisionInfo small {
+  display: block;
+  margin-top: 8px;
+}
+#inspector .decisionInfo .row {
+  font-size: 12px;
+}
+@media (min-width: 851px) {
+  .plotbox {
+    display: flex;
+    flex-direction: column;
+  }
+  .plotbox .plot {
+    flex: 1 0 230px;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="headinner"><div class="logo"><svg width="31" height="29" viewBox="0 0 32 28" aria-hidden="true"><path fill="#64e4be" d="M0 26 14 2h5L5 26zM11 26l10-17 10 17h-6l-4-7-4 7z"/></svg>AXIOM <b>MAKER</b><small>48</small></div>
+ <nav aria-label="Desk"><button data-page="quotes" aria-current="page">Quote desk</button><button data-page="data">Market data</button><button data-page="stress">Validation</button><button data-page="ledger">Trade log</button></nav>
+ <span class="badge"><i></i>NO ORDER ROUTING</span></div>
+</header>
+<main>
+ <div class="toolbar">
+  <div class="inst"><select aria-label="Instrument" id="symbol"></select><div><b id="label"></b><div class="muted" id="spec"></div></div></div>
+  <div id="controls" class="flex">
+   <select aria-label="Replay scenario" id="scenario"></select>
+   <select aria-label="Quoting policy" id="policy"></select>
+   <button id="settings" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6h4V4zM13 14v6h4v-6z"/></svg>Settings</button>
+  </div>
+  <span id="connection" hidden></span>
+ </div>
+ <div class="strip" id="context"></div>
+ <div id="notice" role="alert" hidden></div>
+ <article id="quotes">
+  <div class="metrics" id="metrics"></div>
+  <div class="mainGrid">
+   <section class="plotbox">
+    <div class="bar"><h2 id="chartHeading">Quote replay</h2><div class="switch" id="switch"><button data-chart="price" aria-pressed="true">Quotes</button><button data-chart="pnl">P&amp;L</button><button data-chart="position">Inventory</button></div></div>
+    <div class="legend" id="legend"></div>
+    <div class="plot"><canvas id="chart" tabindex="0" aria-label="Replay chart. Select a point or press the arrow keys to inspect an event."></canvas><div class="tip" id="tip" hidden></div></div>
+    <div id="player">
+     <button class="square" id="play" title="Play or pause replay" aria-label="Play replay">▶</button>
+     <button class="step" id="back" aria-label="Previous event">‹</button>
+     <input id="cursor" aria-label="Replay event" type="range" min="0" value="0">
+     <button class="step" id="next" aria-label="Next event">›</button>
+     <span id="count"></span><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select>
+    </div>
+   </section>
+   <section id="inspector"></section>
+  </div>
+  <div class="subGrid">
+    <section><div class="bar"><h2>Quoting policies</h2><button class="link" id="goStress">Stress test →</button></div><div id="compare" class="overflow"></div></section>
+    <section><div class="bar"><h2>Position limits</h2><button class="stop" id="stop">Stop at cursor</button></div><div id="limits"></div></section>
+  </div>
+  <div id="summary"></div>
+  <details id="riskDetails"><summary>Risk events &amp; quote withdrawals</summary><div class="overflow" id="riskLog"></div></details>
+ </article>
+ <article id="data" hidden>
+  <div class="pageintro"><div><h1>Market data</h1><p>Observe the market without sending orders or inferring fills.</p></div><span class="tag">READ ONLY</span></div>
+  <section id="sources">
+   <div class="inputs"><label>Price source<select id="provider"></select></label><label id="dateLabel">Session date in Japan<input type="date" id="date" value="2026-05-14" min="2023-10-28"></label>
+   <button class="btn primary" id="fetch">Load session</button><button class="btn" id="watch" hidden>Watch every 5s</button>
+   <button class="link" id="feedExport" disabled>Export CSV ↓</button></div>
+   <p class="hint" id="sourceHelp"></p>
+  </section>
+  <div id="feedMsg" role="status"></div>
+  <div id="feedResult" hidden>
+   <div id="feedCards" class="metrics"></div>
+   <section id="feedPlot"><div class="bar"><h2 id="feedTitle">Market spread</h2><div class="switch"><button data-view="spread" aria-pressed="true">Spread</button><button data-view="rate" aria-pressed="false">Prices</button><button data-view="model" aria-pressed="false">Model</button></div></div>
+   <div id="feedLegend" class="legend"></div><div class="plot"><canvas id="feedChart" aria-label="Observed prices or spread over time"></canvas><div class="tip" id="feedTip" hidden></div></div>
+   <div class="hint" id="feedFoot"></div></section>
+   <section id="shadow"><div class="bar"><h2>How often did the next price move outside the quotes?</h2><span class="tag">PRICE TEST</span></div><div id="shadowText"></div></section>
+  </div>
+  <section id="access"><h2>Connections</h2><div id="providerList"></div></section>
+ </article>
+ <article id="stress" hidden>
+  <div class="pageintro"><div><h1>Policy validation</h1><p>Replay the same trades with higher fees, longer delays or a different queue position.</p></div><div class="flex"><label class="sub" for="baseline">Compare with</label><select id="baseline"></select><button class="btn" id="testExport" disabled>Export tests ↓</button></div></div>
+  <section><div class="bar"><h2>Execution stress</h2><button class="btn primary" id="runTests">Run five tests</button></div><p class="hint">The same position and risk limits apply to both policies. Validation runs from the start without a manual stop.</p><div id="cases" class="overflow"></div></section>
+  <section><div class="bar"><h2>Repeatability across 30 simulated sessions</h2><button class="btn primary" id="batch">Run 30 sessions</button></div>
+   <p class="hint">Six market conditions with five independent seeds each. The scenarios and seeds are fixed before the run. Each session has 1,500 events.</p>
+   <div id="batchOut" aria-live="polite"></div></section>
+  <section><h2>Where the policy can fail</h2><div id="findings"></div></section>
+ </article>
+ <article id="ledger" hidden>
+  <div class="pageintro"><div><h1>Trade log</h1><p>Inspect the quote that led to each simulated fill.</p></div><div class="flex"><button class="btn" id="fillsExport">Fills CSV ↓</button><button class="btn" id="audit">Full audit ↓</button></div></div>
+  <div id="ledgerCards" class="metrics"></div>
+  <section><div class="bar"><h2>Price after a fill</h2><span class="sub">Mean USD per passive fill</span></div><div id="markout" class="overflow"></div>
+  <p class="hint">A negative markout means prices moved against the maker. The averages exclude unresolved horizons. Fees are separate.</p></section>
+  <section><div class="bar"><h2>Execution history</h2><select id="filter" aria-label="Filter fills"><option>All fills</option><option>Maker</option><option>Hedge</option><option>Close</option><option>Stop</option></select></div><div class="overflow" id="journal"></div><div class="bar pages"><button class="link" id="prevPage">← Previous</button><span id="pageNum"></span><button class="link" id="nextPage">Next →</button></div></section>
+ </article>
+ <footer><span>AXIOM Maker &nbsp; / &nbsp; V48 &nbsp; · &nbsp; Simulation only</span><button class="link" id="help">How it works ↗</button></footer>
+</main>
+<dialog id="config"><form id="settingsForm"><div class="bar"><h2>Desk settings</h2><button class="step" type="button" aria-label="Close settings" id="close">×</button></div>
+<p id="configDesc"></p><div id="params"></div>
+<label class="checkbox"><input type="checkbox" id="hedge">Reduce inventory at 80% of the clip limit</label>
+<details><summary>Event files &amp; replay seed</summary><p class="hint">Use a single instrument with bid, ask, sizes and aggressor trades. An event file stays in your browser. Quotes without trades cannot produce fills.</p>
+<div class="inputs"><label>Seed<input type="number" id="seed" required min="1" max="1000000" step="1" value="48"></label><button type="button" id="tape" class="link">Download event CSV ↓</button></div>
+<input aria-label="Import event file" type="file" id="upload" accept=".csv"><button type="button" class="link" id="forget" hidden>Remove imported tape</button></details>
+<p id="configError" role="alert"></p>
+<div class="bar"><button id="reset" class="link" type="button">Restore defaults</button><button class="btn primary" type="submit">Apply &amp; replay</button></div>
+</form></dialog>
+<dialog id="guide"><div class="bar"><h2>Using the maker desk</h2><button class="step" id="dismiss" aria-label="Close guide">×</button></div>
+<h3>1 &nbsp; Replay a session</h3><p>The bid is where the maker offers to buy and the ask is where it offers to sell. Use the slider to inspect a decision. The top cards summarize the entire replay. Your position and the quote inspector follow the cursor.</p>
+<h3>2 &nbsp; Compare policies</h3><p>Fixed keeps a constant half-spread. Inventory shifts the quote center against the position. Flow-aware also watches recent buying and selling, volatility and losses after each side fills. It can withdraw one side.</p>
+<h3>3 &nbsp; Test the controls</h3><p>Try Feed outage or Price jump. Stop at cursor cancels simulated quotes from that event onward and attempts to reduce the position at displayed prices. A gap can prevent a complete exit. Reset the stop to replay the original session.</p>
+<h3>4 &nbsp; Read the results</h3><p>Passive edge measures the difference from the midpoint before the fill. Inventory moves, hedge and exit costs, and fees determine the final P&amp;L. Results rely on assumptions about queue position, delay and order flow.</p>
+<h3>5 &nbsp; Observe actual prices</h3><p>For provider data, open Start_Maker.command from the full package. The Market data page keeps observed spreads separate from simulated trades. Broker access is optional. No trading credentials are entered here.</p>
+</dialog>
+<script>const MARKETS={"USD/JPY":{"name":"US dollar / Japanese yen","group":"FX","tick":0.001,"unit":10000,"mult":1,"usdBase":true,"anchor":150},"AUD/USD":{"name":"Australian dollar / US dollar","group":"Commodity FX","tick":1e-05,"unit":10000,"mult":1,"usdBase":false,"anchor":0.67},"USD/CAD":{"name":"US dollar / Canadian dollar","group":"Commodity FX","tick":1e-05,"unit":10000,"mult":1,"usdBase":true,"anchor":1.36},"NZD/USD":{"name":"New Zealand dollar / US dollar","group":"Commodity FX","tick":1e-05,"unit":10000,"mult":1,"usdBase":false,"anchor":0.61},"EUR/USD":{"name":"Euro / US dollar","group":"FX","tick":1e-05,"unit":10000,"mult":1,"usdBase":false,"anchor":1.08},"GBP/USD":{"name":"British pound / US dollar","group":"FX","tick":1e-05,"unit":10000,"mult":1,"usdBase":false,"anchor":1.28},"GC":{"name":"Gold futures \u00b7 100 oz","group":"Futures","tick":0.1,"unit":1,"mult":100,"usdBase":false,"anchor":2600},"CL":{"name":"WTI crude futures \u00b7 1,000 bbl","group":"Futures","tick":0.01,"unit":1,"mult":1000,"usdBase":false,"anchor":75},"SPY":{"name":"S&P 500 ETF","group":"ETF","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":550},"EWJ":{"name":"Japan equity ETF","group":"ETF","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":70},"GLD":{"name":"Gold ETF","group":"ETF","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":240},"USO":{"name":"US Oil Fund","group":"ETF","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":72},"AAPL":{"name":"Apple","group":"Stock","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":210},"MSFT":{"name":"Microsoft","group":"Stock","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":435},"NVDA":{"name":"NVIDIA","group":"Stock","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":135},"TM":{"name":"Toyota ADR","group":"Stock","tick":0.01,"unit":100,"mult":1,"usdBase":false,"anchor":190}};</script>
+<script>/* AXIOM Maker. Decisions use the current update and previously settled information.
+   V47's inventory model and fixed spread are retained as comparison policies. */
+const Maker = (() => {
+  "use strict";
+  const scenarios = [
+    "Normal session",
+    "Fast market",
+    "Thin book",
+    "Feed outage",
+    "Price jump",
+    "One-sided flow",
+  ];
+  const policies = ["Flow-aware", "Inventory", "Fixed"];
+  const headers = "time,sequence,symbol,bid,ask,bid_size,ask_size,side,trade,size";
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const sum = (a) => a.reduce((t, v) => t + v, 0);
+  const mean = (a) => (a.length ? sum(a) / a.length : null);
+  const percentile = (a, p) =>
+    a.length ? [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * p)] : null;
+  const round = (x) => Number(x.toFixed(8));
+  const usd = (inst, amount, mid) => amount / (inst.usdBase ? mid : 1);
+  const perUnit = (inst, mid) => inst.mult * (inst.usdBase ? 1 : mid);
+  function defaults(b) {
+    const fx = b.group.includes("FX");
+    return {
+      size: 1,
+      inventory: 5,
+      gross: 1500000,
+      loss: 250,
+      drawdown: 350,
+      latency: 1,
+      queue: 0.6,
+      gamma: 0.08,
+      bps: fx ? 0.025 : 0,
+      unitFee: fx ? 0 : b.group === "Futures" ? 1.5 : 0.001,
+      gap: 2500,
+      jump: 15,
+      wide: 12,
+      life: 8,
+      rate: 40,
+      half: 1.5,
+      hedge: true,
+      ttl: 1000,
+    };
+  }
+  function validate(c) {
+    for (const k of Object.keys(defaults({ group: "FX" }))) {
+      if (k === "hedge") {
+        if (typeof c[k] !== "boolean") throw Error("Check inventory reduction setting.");
+        continue;
+      }
+      if (
+        !Number.isFinite(c[k]) ||
+        c[k] < 0 ||
+        c[k] > 1e12 ||
+        (!["queue", "bps", "unitFee"].includes(k) && !c[k])
+      )
+        throw Error("Check the " + k + " setting.");
+    }
+    if (
+      ["size", "inventory", "latency", "life", "rate"].some((k) => !Number.isInteger(c[k])) ||
+      c.size > c.inventory ||
+      c.queue > 1 ||
+      c.bps > 200 ||
+      c.inventory > 1000 ||
+      c.gamma > 10
+    )
+      throw Error("Use whole clips within the inventory limit and check the queue and fee settings.");
+  }
+  function random(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return (s + 0.5) / 4294967296;
+    };
+  }
+  function sample(b, scene, seed = 48, n = 1500) {
+    if (!scenarios.includes(scene)) throw Error("Unknown scenario.");
+    const rng = random(seed),
+      normal = () => Math.sqrt(-2 * Math.log(rng())) * Math.cos(Math.PI * 2 * rng());
+    let now = Date.UTC(2026, 4, 14, 13, 30),
+      center = b.anchor / b.tick,
+      prev,
+      rows = [];
+    for (let i = 0; i < n; i++) {
+      const shock = i === Math.floor(n / 2),
+        window = i >= n / 2 && i < 0.75 * n;
+      now += 45 + Math.floor(rng() * 125) + (scene === "Feed outage" && shock ? 8000 : 0);
+      const burst = scene === "One-sided flow" && window;
+      const sign = normal() + 0.35 * Math.sin(i / 23) + (burst ? 1.65 : 0) > 0 ? 1 : -1;
+      const reach = Math.floor(Math.log(rng()) / Math.log(0.28));
+      const size = (1 + Math.floor(rng() * 4) + reach) * b.unit;
+      const price = i ? round((sign > 0 ? prev.ask : prev.bid) + sign * b.tick * reach) : 0;
+      const r = rng(),
+        thin = scene === "Thin book" && window,
+        fast = scene === "Fast market" && window;
+      const spread = (r < 0.21 ? 1 : r < 0.62 ? 2 : r < 0.92 ? 3 : 4) + (thin ? 6 : fast ? 3 : 0);
+      const depth = () => b.unit * (thin ? 1 : 2 + Math.floor(8 * rng()));
+      center +=
+        (normal() * 0.72 + sign * (0.28 + 0.28 * reach)) * (fast ? 3.1 : 1) -
+        (scene === "Price jump" && shock ? 45 : 0);
+      const base = Math.round(center - spread / 2);
+      prev = {
+        ms: now,
+        seq: i + 1,
+        bid: round(base * b.tick),
+        ask: round((base + spread) * b.tick),
+        bs: depth(),
+        as: depth(),
+        side: i ? (sign > 0 ? "B" : "S") : "-",
+        price,
+        size: i ? size : 0,
+      };
+      rows.push(prev);
+    }
+    return rows;
+  }
+  function csvRows(source, symbol, b) {
+    const lines = source
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .split(/\r?\n/);
+    if (lines.shift().trim() !== headers || lines.length < 2 || lines.length > 50000)
+      throw Error("Use the 10-column AXIOM tape header and 2 to 50,000 events.");
+    let prev;
+    return lines.map((line, i) => {
+      const s = line.trim().split(","),
+        vals = s.map(Number);
+      const [time, , asset, , , , , side] = s,
+        [, seq, , bid, ask, bs, as, , price, size] = vals;
+      const ms = Date.parse(time.replace(" ", "T").replace(/(\.\d{3})\d+/, "$1"));
+      const datePart = time.slice(0, 10);
+      const validDate =
+        /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(time) &&
+        Number.isFinite(Date.parse(datePart)) &&
+        new Date(datePart).toISOString().slice(0, 10) === datePart;
+      const onGrid = (x) => Math.abs(x / b.tick - Math.round(x / b.tick)) < 1e-5;
+      if (
+        s.length !== 10 ||
+        s.some((x) => !x.trim()) ||
+        !Number.isFinite(ms) ||
+        !validDate ||
+        (!i && side !== "-") ||
+        !/(Z|[+-]\d\d:\d\d)$/.test(time) ||
+        asset !== symbol ||
+        (prev && (prev.ms > ms || prev.seq >= seq)) ||
+        ![seq, bs, as, size].every((x) => Number.isSafeInteger(x) && x >= 0) ||
+        !bs ||
+        !as ||
+        ![bid, ask, price].every((x) => Number.isFinite(x) && x < 1e9 && x >= 0 && onGrid(x)) ||
+        bid <= 0 ||
+        ask <= bid ||
+        !(side === "-" ? price === 0 && size === 0 : ["B", "S"].includes(side) && price > 0 && size > 0)
+      )
+        throw Error(
+          "Invalid event at row " +
+            (i + 2) +
+            ". Check the symbol, UTC offset, tick grid, sizes and sequence.",
+        );
+      prev = { ms, seq, bid, ask, bs, as, side, price, size };
+      return prev;
+    });
+  }
+  function exportTape(rows, symbol) {
+    return (
+      headers +
+      "\n" +
+      rows
+        .map((r) =>
+          [
+            new Date(r.ms).toISOString(),
+            r.seq,
+            symbol,
+            r.bid,
+            r.ask,
+            r.bs,
+            r.as,
+            r.side,
+            r.price,
+            r.size,
+          ].join(","),
+        )
+        .join("\n")
+    );
+  }
+
+  function run(rows, b, c, policy = "Flow-aware", stopAt = Infinity) {
+    validate(c);
+    if (!policies.includes(policy) || !rows.length) throw Error("Choose a policy and a nonempty tape.");
+    const smart = policy === "Flow-aware",
+      adaptive = policy !== "Fixed",
+      tick = b.tick,
+      cap = b.unit * c.inventory;
+    const history = [],
+      fills = [],
+      due = new Map(),
+      pending = new Map(),
+      updates = [],
+      sides = [1, -1];
+    let book = new Map(),
+      qty = 0,
+      edge = 0,
+      move = 0,
+      sweep = 0,
+      fees = 0,
+      peak = 0,
+      killed = "",
+      prev = null;
+    let variance = 0.6,
+      intensity = 0.5,
+      deep = 0.15,
+      adverse = 0,
+      cool = 0,
+      revisions = 0,
+      flow = 0,
+      fastVar = 0.6;
+    let worst = 0,
+      maxGross = 0,
+      quoted = 0,
+      stops = 0,
+      paused = 0,
+      rejects = 0;
+    const adverseSide = { 1: 0, "-1": 0 },
+      net = () => edge + move + sweep - fees;
+    function clear() {
+      book.clear();
+      pending.clear();
+    }
+    function fill(i, type, sign, size, px, ref, decision) {
+      const usdEdge = sign * usd(b, (ref - px) * size * b.mult, ref);
+      const cost = (usd(b, px * size * b.mult, ref) * c.bps) / 10000 + size * c.unitFee;
+      qty += sign * size;
+      fees += cost;
+      const f = {
+        i,
+        ms: rows[i].ms,
+        type,
+        side: sign === 1 ? "Buy" : "Sell",
+        sign,
+        size,
+        price: px,
+        reference: ref,
+        fee: cost,
+        edge: usdEdge,
+        qty,
+        decision,
+        m1: null,
+        m5: null,
+        m20: null,
+      };
+      if (type === "Maker") {
+        edge += usdEdge;
+        for (const horizon of [1, 5, 20])
+          due.set(i + horizon, [...(due.get(i + horizon) || []), [f, horizon]]);
+      } else sweep += usdEdge;
+      fills.push(f);
+    }
+    function checkRisk(mid) {
+      maxGross = Math.max(maxGross, Math.abs(qty) * perUnit(b, mid));
+      peak = Math.max(peak, net());
+      if (killed) return;
+      if (net() <= -c.loss) killed = "Loss limit";
+      else if (peak - net() >= c.drawdown) killed = "Drawdown limit";
+      else if (Math.abs(qty) * perUnit(b, mid) > c.gross + 1e-6) killed = "Notional limit";
+    }
+    rows.forEach((r, i) => {
+      const mid = (r.bid + r.ask) / 2,
+        spread = (r.ask - r.bid) / tick,
+        prior = prev ? (prev.bid + prev.ask) / 2 : mid;
+      const step = (mid - prior) / tick,
+        gap = prev && r.seq !== prev.seq + 1;
+      const stale = gap || (prev && r.ms - prev.ms > c.gap);
+      if (stale) {
+        clear();
+        due.clear();
+        flow = 0;
+      }
+      if (i >= stopAt && !killed) {
+        killed = "Manual stop";
+        clear();
+      }
+      // Only instructions decided on earlier events may interact with this print.
+      if (pending.has(i)) {
+        const arriving = pending.get(i);
+        pending.delete(i);
+        const next = new Map();
+        for (const [s, a] of arriving) {
+          const touch = s === 1 ? prev.bid : prev.ask,
+            contra = s === 1 ? prev.ask : prev.bid;
+          if (s * (a.p - contra) >= -1e-7 * tick || r.ms - a.ms > c.ttl) {
+            rejects++;
+            continue;
+          }
+          const old = book.get(s);
+          if (old && old.p === a.p && i - old.i < c.latency + c.life && r.ms - old.ms <= c.ttl) {
+            // A size decrease keeps the original queue position. Increases are deferred.
+            old.size = Math.min(old.size, a.size);
+            next.set(s, old);
+            continue;
+          }
+          const ahead =
+            Math.abs(a.p - touch) < 1e-7 * tick
+              ? Math.ceil(c.queue * (s === 1 ? prev.bs : prev.as))
+              : s * (a.p - touch) < 0
+                ? Infinity
+                : 0;
+          next.set(s, { ...a, ahead });
+        }
+        book = next;
+      }
+      for (const [s, o] of book) if (i - o.i >= c.life + c.latency || r.ms - o.ms > c.ttl) book.delete(s);
+      const rb = book.get(1)?.p ?? null,
+        ra = book.get(-1)?.p ?? null;
+      if (book.size) quoted++;
+      if (!stale && !killed && prev && r.side !== "-") {
+        const s = r.side === "S" ? 1 : -1,
+          o = book.get(s);
+        if (o && s * (o.p - r.price) >= -1e-7 * tick) {
+          const through = s * (o.p - r.price) > 1e-7 * tick;
+          const available = through ? r.size : Math.max(0, r.size - o.ahead);
+          o.ahead = through ? 0 : Math.max(0, o.ahead - r.size);
+          const moneyCap = Math.floor(c.gross / perUnit(b, prior));
+          const amount = Math.floor(
+            Math.min(o.size, available, Math.max(0, Math.min(cap, moneyCap) - s * qty)),
+          );
+          if (amount) {
+            fill(i, "Maker", s, amount, o.p, prior, o.i);
+            o.size -= amount;
+          }
+          if (!o.size || through) book.delete(s);
+        }
+      }
+      move += usd(b, (mid - prior) * qty * b.mult, mid);
+      for (const [f, h] of due.get(i) || []) {
+        const mark = f.sign * (mid - f.price);
+        f["m" + h] = usd(b, mark * f.size * b.mult, mid);
+        if (h === 5) {
+          const bad = clamp(-mark / tick, 0, 8);
+          adverse = 0.9 * adverse + 0.1 * bad;
+          adverseSide[f.sign] = 0.82 * adverseSide[f.sign] + 0.18 * bad;
+        }
+      }
+      due.delete(i);
+      variance = 0.95 * variance + 0.05 * Math.min(100, step ** 2);
+      fastVar = 0.73 * fastVar + 0.27 * Math.min(144, step ** 2);
+      const printed = prev && !stale && r.side !== "-";
+      const through = printed && (r.side === "S" ? prev.bid - r.price : r.price - prev.ask) > 0.5 * tick;
+      intensity = 0.97 * intensity + 0.03 * Number(!!printed);
+      deep = 0.97 * deep + 0.03 * Number(!!through);
+      const k = clamp(-Math.log(Math.max(0.005, deep / Math.max(intensity, 0.001))), 0.25, 4);
+      flow =
+        0.84 * flow + (printed ? 0.16 * (r.side === "B" ? 1 : -1) * Math.min(1, r.size / (b.unit * 2)) : 0);
+      checkRisk(mid);
+      if (stale || Math.abs(step) >= c.jump || spread > c.wide + 1e-7) cool = 6;
+      let reason =
+        killed ||
+        (gap
+          ? "Sequence gap"
+          : stale
+            ? "Stale feed"
+            : Math.abs(step) >= c.jump
+              ? "Jump pause"
+              : spread > c.wide + 1e-7
+                ? "Wide market"
+                : cool
+                  ? "Cooling down"
+                  : "");
+      cool = Math.max(0, cool - 1);
+      if (reason) clear();
+      const end = i === rows.length - 1,
+        reduce = c.hedge && Math.abs(qty) >= 0.8 * cap;
+      if (qty && !stale && (killed || end || (reduce && !reason))) {
+        const aim = killed || end ? 0 : Math.floor(0.35 * cap);
+        const amount = Math.min(Math.abs(qty) - aim, qty > 0 ? r.bs : r.as);
+        fill(
+          i,
+          killed ? "Stop" : end ? "Close" : "Hedge",
+          qty > 0 ? -1 : 1,
+          amount,
+          qty > 0 ? r.bid : r.ask,
+          mid,
+          i,
+        );
+        clear();
+        checkRisk(mid);
+        reason = killed || reason;
+      }
+      if (end) reason = reason || "End";
+      const imbalance = (r.bs - r.as) / (r.bs + r.as),
+        micro = mid + 0.5 * tick * spread * imbalance;
+      const risk =
+        c.gamma * (smart ? Math.max(variance, 0.6 * fastVar) : variance) * Math.min(12, c.life + 2);
+      const costs = ((c.bps * mid) / 10000 + (c.unitFee * (b.usdBase ? mid : 1)) / b.mult) / tick;
+      let center = mid,
+        half = c.half;
+      if (adaptive) {
+        center = mid + 0.7 * (micro - mid) - tick * risk * (qty / b.unit);
+        half =
+          0.5 * risk +
+          Math.log1p(c.gamma / k) / c.gamma +
+          (smart ? 0 : adverse * 0.5) +
+          costs +
+          0.3 * Math.max(0, spread - 2) +
+          0.4 * (1 - intensity);
+      }
+      // The new policy learns each side's loss after fills separately. It can
+      // lower its size or pull the exposed side during persistent one-way flow.
+      if (smart) center += tick * (0.75 * flow - 0.5 * (qty / cap) ** 3);
+      const limit = Math.min(cap, Math.floor(c.gross / perUnit(b, mid)));
+      const orders = new Map();
+      let guard = "";
+      for (const s of sides) {
+        const pressure = Math.max(0, -s * flow);
+        const widen = smart
+          ? 0.65 * adverseSide[s] + 0.9 * pressure + 0.35 * Math.max(0, Math.sqrt(fastVar) - 1)
+          : 0;
+        const width = smart
+          ? Math.max(half + widen, costs + 1 + pressure + (s * (center - mid)) / tick)
+          : half;
+        const px = round(
+          s === 1
+            ? Math.min(r.ask - tick, Math.floor(center / tick - width + 1e-7) * tick)
+            : Math.max(r.bid + tick, Math.ceil(center / tick + width - 1e-7) * tick),
+        );
+        let amount = Math.min(c.size * b.unit, Math.max(0, limit - s * qty));
+        if (adaptive && s * qty > 0)
+          amount = Math.min(amount, Math.max(1, Math.floor(c.size * b.unit * (1 - Math.abs(qty) / cap))));
+        if (smart && s * qty >= 0) {
+          if (pressure > 0.64 || s * qty >= 0.85 * cap) {
+            amount = 0;
+            guard = s === 1 ? "Bid withdrawn" : "Ask withdrawn";
+          } else if (amount) amount = Math.max(1, Math.floor(amount * (1 - 0.5 * pressure)));
+        }
+        if (amount > 0 && px > 0 && Math.abs(px - mid) / tick <= 50)
+          orders.set(s, { p: px, size: amount, i, ms: r.ms });
+      }
+      while (updates.length && r.ms - updates[0] >= 1000) updates.shift();
+      if (!reason && updates.length >= c.rate) reason = "Rate limit";
+      if (!reason && !orders.size) {
+        reason = "Size or price limit";
+        clear();
+      }
+      if (!reason && i + c.latency >= rows.length) reason = "Run-off";
+      if (!reason) {
+        pending.set(i + c.latency, orders);
+        updates.push(r.ms);
+        revisions++;
+      } else orders.clear();
+      if (killed) stops++;
+      if (reason && !["End", "Run-off"].includes(reason)) paused++;
+      const dd = peak - net(),
+        gross = Math.abs(qty) * perUnit(b, mid);
+      worst = Math.max(worst, dd);
+      maxGross = Math.max(maxGross, gross);
+      history.push({
+        i,
+        ms: r.ms,
+        seq: r.seq,
+        mid,
+        micro,
+        center,
+        rb,
+        ra,
+        bid: orders.get(1)?.p ?? null,
+        ask: orders.get(-1)?.p ?? null,
+        bidSize: orders.get(1)?.size || 0,
+        askSize: orders.get(-1)?.size || 0,
+        qty,
+        gross,
+        pnl: net(),
+        edge,
+        move,
+        sweep,
+        fees,
+        dd,
+        status: reason || guard || "Quoting",
+        flow,
+        imbalance,
+        volatility: Math.sqrt(variance),
+        bidRisk: adverseSide[1],
+        askRisk: adverseSide[-1],
+        revisions,
+      });
+      prev = r;
+    });
+    const passive = fills.filter((f) => f.type === "Maker");
+    return {
+      history,
+      fills,
+      summary: {
+        policy,
+        net: net(),
+        worst,
+        maxGross,
+        fees,
+        qty,
+        passive: passive.length,
+        coverage: quoted / rows.length,
+        mark5: mean(passive.map((f) => f.m5).filter(Number.isFinite)),
+        edge,
+        move,
+        sweep,
+        killed,
+        paused,
+        rejects,
+        revisions,
+      },
+    };
+  }
+
+  // Quote samples have no aggressor prints. Assess their spreads and volatility
+  // in their own time units. They can never enter the execution ledger.
+  function observe(samples, b, c, period = 0) {
+    validate(c);
+    let prev = null,
+      variance = 0,
+      count = 0,
+      gaps = 0;
+    const out = samples.map((r, i) => {
+      if (
+        ![r.bid, r.ask, r.ms].every(Number.isFinite) ||
+        r.bid <= 0 ||
+        r.ask <= r.bid ||
+        (prev && r.ms < prev.ms)
+      )
+        throw Error("Invalid or unordered price observation.");
+      const mid = (r.ask + r.bid) / 2,
+        spread = (r.ask - r.bid) / b.tick;
+      const step = prev ? (mid - prev.mid) / b.tick : 0;
+      const broken = prev && r.ms - prev.ms > (period ? 1.5 * period : 15000);
+      const invalid = r.state && !["OPEN", "OBSERVED"].includes(r.state);
+      if (broken || invalid || prev?.invalid) {
+        variance = 0;
+        count = 0;
+        if (broken) gaps++;
+      } else if (prev) {
+        variance = 0.9 * variance + 0.1 * step ** 2;
+        count++;
+      }
+      const imbalance = r.bs > 0 && r.as > 0 ? (r.bs - r.as) / (r.bs + r.as) : 0;
+      const ref = mid + 0.35 * (r.ask - r.bid) * imbalance;
+      const minWidth = ((c.bps * mid) / 10000 + (c.unitFee * (b.usdBase ? mid : 1)) / b.mult) / b.tick + 1;
+      const half = Math.max(minWidth, 0.5 * spread + 0.25 * Math.sqrt(variance));
+      const state = invalid
+        ? r.state
+        : broken
+          ? "Data gap"
+          : spread > c.wide + 1e-5
+            ? "Wide market"
+            : count < 3
+              ? "Warming up"
+              : "Model only";
+      const point = {
+        i,
+        ms: r.ms,
+        mid,
+        spread,
+        invalid,
+        vol: Math.sqrt(variance),
+        state,
+        bid:
+          state === "Model only" && ref > half * b.tick
+            ? round(Math.floor(ref / b.tick - half + 1e-7) * b.tick)
+            : null,
+        ask:
+          state === "Model only" && ref > half * b.tick
+            ? round(Math.ceil(ref / b.tick + half - 1e-7) * b.tick)
+            : null,
+      };
+      prev = point;
+      return point;
+    });
+    // Evaluate only the following valid observation. Skip unknown time, gaps,
+    // closed quotes and missing future observations. No trade or price inference.
+    let compared = 0,
+      above = 0,
+      below = 0;
+    out.forEach((q, i) => {
+      const next = out[i + 1],
+        r = samples[i + 1];
+      q.next = null;
+      if (
+        q.bid === null ||
+        !next ||
+        (r.state && !["OPEN", "OBSERVED"].includes(r.state)) ||
+        next.ms <= q.ms ||
+        next.ms - q.ms > (period ? 1.5 * period : 15000)
+      )
+        return;
+      compared++;
+      if (next.mid > q.ask + b.tick * 1e-6) {
+        above++;
+        q.next = "above";
+      } else if (next.mid < q.bid - b.tick * 1e-6) {
+        below++;
+        q.next = "below";
+      } else q.next = "inside";
+    });
+    return {
+      out,
+      gaps,
+      compared,
+      above,
+      below,
+      median: percentile(
+        out.map((r) => r.spread),
+        0.5,
+      ),
+      p95: percentile(
+        out.map((r) => r.spread),
+        0.95,
+      ),
+    };
+  }
+  function stressCases(c) {
+    const doubled = { ...c, bps: 2 * c.bps, unitFee: 2 * c.unitFee };
+    return [
+      ["Base", c],
+      ["Double fees", doubled],
+      ["Extra delay", { ...c, latency: c.latency + 2 }],
+      ["Full queue", { ...c, queue: 1 }],
+      ["Combined", { ...doubled, latency: c.latency + 2, queue: 1 }],
+    ];
+  }
+  function pairedStats(rows) {
+    const deltas = rows.map((r) => r.candidate - r.baseline),
+      rng = random(4687);
+    const boot = Array.from({ length: 1000 }, () =>
+      mean(deltas.map(() => deltas[Math.floor(rng() * deltas.length)])),
+    );
+    return {
+      mean: mean(deltas),
+      wins: deltas.filter((x) => x > 1e-9).length,
+      low: percentile(boot, 0.025),
+      high: percentile(boot, 0.975),
+      worst: Math.min(...deltas),
+      draw: mean(rows.map((r) => r.dd - r.baseDD)),
+      residual: rows.filter((r) => r.end !== 0 || r.baseEnd !== 0).length,
+    };
+  }
+  return {
+    scenarios,
+    policies,
+    defaults,
+    validate,
+    sample,
+    csvRows,
+    exportTape,
+    run,
+    observe,
+    stressCases,
+    pairedStats,
+    percentile,
+    mean,
+    clamp,
+  };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = Maker;
+</script>
+<script>(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id),
+    all = (s) => [...document.querySelectorAll(s)],
+    M = Maker;
+  const set = (id, v) => {
+      $(id).textContent = v;
+    },
+    html = (id, v) => {
+      $(id).innerHTML = v;
+    },
+    show = (id, on) => {
+      $(id).hidden = !on;
+    };
+  const options = (id, names) => $(id).replaceChildren(...names.map((s) => new Option(s, s)));
+  const num = (x, n = 0) =>
+    Number.isFinite(x)
+      ? x.toLocaleString("en-US", { minimumFractionDigits: n, maximumFractionDigits: n })
+      : "—";
+  const money = (v, n = 2) => (v == null ? "—" : (v < 0 ? "−" : "") + "$" + num(Math.abs(v), n));
+  const ink = (v) => (v == null || Math.abs(v) < 1e-9 ? "" : v > 0 ? "good" : "bad");
+  const color = (s, v) => '<span class="' + ink(v) + '">' + s + "</span>",
+    cash = (v, n) => color(money(v, n), v);
+  const tickDigits = () => Math.max(0, Math.round(-Math.log10(inst.tick))),
+    px = (v, extra = 0) => num(v, tickDigits() + extra);
+  const pct = (v, n = 1) => num(v * 100, n) + "%",
+    clock = (ms) => new Date(ms).toISOString().slice(11, 23);
+  const dateTime = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+  const row = (k, v) => '<div class="row"><span>' + k + "</span><b>" + v + "</b></div>";
+  const metricCells = (items) =>
+    items
+      .map(
+        ([l, v, h, cls]) =>
+          "<div><span>" +
+          l +
+          '</span><strong class="' +
+          (cls || "") +
+          '">' +
+          v +
+          "</strong><small>" +
+          h +
+          "</small></div>",
+      )
+      .join("");
+  const cards = (items) => '<div class="metrics">' + metricCells(items) + "</div>";
+  const metrics = (id, items) => html(id, metricCells(items));
+  const table = (cols, rows, chosen = -1) =>
+    "<table><thead><tr>" +
+    cols.map((s) => "<th>" + s + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    rows
+      .map(
+        (cells, i) =>
+          "<tr" +
+          (i === chosen ? ' class="chosen"' : "") +
+          ">" +
+          cells.map((s) => "<td>" + s + "</td>").join("") +
+          "</tr>",
+      )
+      .join("") +
+    "</tbody></table>";
+  const csv = (items) => {
+    if (!items.length) return "";
+    const keys = Object.keys(items[0]);
+    return [keys.join(","), ...items.map((r) => keys.map((k) => r[k] ?? "").join(","))].join("\n");
+  };
+  function save(name, body, type = "text/csv") {
+    const link = document.createElement("a"),
+      url = URL.createObjectURL(new Blob([body], { type }));
+    link.href = url;
+    link.download = "AXIOM_" + sym.replace("/", "") + "_" + name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+  const drop = (id, fn) => $(id).addEventListener("change", fn);
+  let sym,
+    inst,
+    cfg,
+    seed = 48,
+    imported = null,
+    tape,
+    runs,
+    selected,
+    policy,
+    scene,
+    stop = Infinity,
+    cursor = 0,
+    chart = "price",
+    page = "quotes",
+    timer = null,
+    logPage = 0;
+  let tests = [],
+    batch = [],
+    epoch = 0;
+  const blue = "#86abff",
+    mint = "#64e4be",
+    rose = "#ff8495",
+    amber = "#efbd72",
+    ice = "#dae6f5";
+  const strategies = { "Flow-aware": mint, Inventory: blue, Fixed: amber };
+  function context() {
+    const observing = page === "data";
+    show("controls", !observing);
+    show("connection", observing);
+    html(
+      "context",
+      observing
+        ? "<b>OBSERVATION ONLY</b><span>NO SIMULATED FILLS</span>"
+        : "<b>" +
+            (scene === "CSV" ? "IMPORTED EVENTS" : "SYNTHETIC REPLAY") +
+            "</b><span>" +
+            num(tape.length) +
+            " EVENTS</span><span>" +
+            (scene === "CSV" ? "LOCAL FILE" : "SEED " + seed) +
+            "</span><span>FULL SESSION · USD</span>",
+    );
+    const msg = Number.isFinite(stop)
+      ? "Manual stop at event " + num(stop + 1) + ". Reset the stop to restore quoting."
+      : selected.summary.killed
+        ? selected.summary.killed + " reached. Quoting stopped for this replay."
+        : "";
+    show("notice", !observing && !!msg);
+    set(
+      "notice",
+      msg +
+        (selected.summary.qty
+          ? " Remaining position of " + num(selected.summary.qty) + " units at the last midpoint."
+          : ""),
+    );
+  }
+  function visit(name) {
+    pause();
+    if (page === "data" && name !== page) endWatch();
+    page = name;
+    all("article").forEach((a) => (a.hidden = a.id !== page));
+    all("nav button").forEach((b) =>
+      b.dataset.page === page ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"),
+    );
+    context();
+    if (page === "quotes") inspect();
+    else if (page === "data") feedDraw();
+    else if (page === "ledger") ledger();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      endWatch();
+      pause();
+    }
+  });
+  all("nav button").forEach((b) => (b.onclick = () => visit(b.dataset.page)));
+  $("goStress").onclick = () => {
+    visit("stress");
+    scrollTo(0, 0);
+  };
+  $("help").onclick = () => {
+    pause();
+    $("guide").showModal();
+  };
+  $("dismiss").onclick = () => $("guide").close();
+  function changeSymbol() {
+    sym = $("symbol").value;
+    inst = MARKETS[sym];
+    cfg = M.defaults(inst);
+    imported = null;
+    set("label", inst.name);
+    set("spec", inst.group + "  ·  Tick " + inst.tick + "  ·  Clip " + num(inst.unit));
+    options("scenario", M.scenarios);
+    replay(true);
+    sources(true);
+  }
+  function replay(reset = false, keepStop = false, preserveBatch = false) {
+    pause();
+    epoch++;
+    tests = [];
+    if (!preserveBatch) batch = [];
+    logPage = 0;
+    if (!keepStop) stop = Infinity;
+    scene = $("scenario").value;
+    policy = $("policy").value;
+    tape = scene === "CSV" ? imported : M.sample(inst, scene, seed);
+    runs = M.policies.map((p) => M.run(tape, inst, cfg, p, stop));
+    selected = runs.find((r) => r.summary.policy === policy);
+    if (reset)
+      cursor =
+        scene === "Normal session" || scene === "CSV"
+          ? Math.max(0, tape.length - 3)
+          : Math.floor(tape.length / 2);
+    $("cursor").max = tape.length - 1;
+    cursor = Math.min(cursor, tape.length - 1);
+    $("stop").textContent = Number.isFinite(stop) ? "Reset stop" : "Stop at cursor";
+    const s = selected.summary;
+    metrics("metrics", [
+      ["Net P&L", money(s.net), money(s.fees) + " in fees", ink(s.net)],
+      ["Max drawdown", money(s.worst), "Peak to trough"],
+      ["Passive fills", num(s.passive), num(s.revisions) + " quote updates"],
+      ["5-event markout", money(s.mark5, 3), "Mean per resolved fill", ink(s.mark5)],
+      ["Quote coverage", pct(s.coverage), "Any resting side"],
+    ]);
+    html(
+      "compare",
+      table(
+        ["Policy", "Net P&L", "Max drawdown", "Fills", "Markout · 5", "End units"],
+        runs.map(({ summary: x }) => [
+          x.policy + (x.killed ? ' <span class="warn">■</span>' : ""),
+          cash(x.net),
+          money(x.worst),
+          num(x.passive),
+          cash(x.mark5, 3),
+          num(x.qty),
+        ]),
+        M.policies.indexOf(policy),
+      ),
+    );
+    const delta = s.net - runs[2].summary.net;
+    html(
+      "summary",
+      "<b>" +
+        policy +
+        "</b> &nbsp; " +
+        (policy === "Fixed"
+          ? "This is the fixed-spread benchmark."
+          : cash(delta) + " versus Fixed on this session.") +
+        " &nbsp; " +
+        num(s.paused) +
+        " events paused. " +
+        num(s.rejects) +
+        " arriving quotes rejected. " +
+        (s.qty
+          ? '<span class="warn">Exit incomplete. Net P&amp;L includes open exposure.</span>'
+          : "The session finished flat.") +
+        (runs.some((r) => r.summary.killed) ? ' <span class="warn">■ Stop triggered</span>' : ""),
+    );
+    riskLog();
+    context();
+    if (preserveBatch) {
+      set("cases", "");
+      findings();
+    } else resetTests();
+    if (page === "ledger") ledger();
+    if (page === "quotes") inspect();
+  }
+  function riskLog() {
+    const rows = [];
+    selected.history.forEach((q, i) => {
+      if (["Quoting", "End", "Run-off", "Cooling down"].includes(q.status)) return;
+      const prev = rows.at(-1);
+      if (prev && prev.end === i - 1 && prev.start.status === q.status) prev.end = i;
+      else rows.push({ start: q, end: i });
+    });
+    const events = rows
+      .slice(0, 200)
+      .map(({ start: q, end }) => [
+        '<button class="link" data-risk="' + q.i + '">#' + num(q.i + 1) + " ↗</button>",
+        clock(q.ms),
+        q.status,
+        num(end - q.i + 1),
+        num(q.qty),
+        cash(q.pnl),
+      ]);
+    html(
+      "riskLog",
+      events.length
+        ? table(
+            ["First event", "UTC", "Reason", "Duration · events", "Units at start", "Net at start"],
+            events,
+          ) + (rows.length > 200 ? "First 200 groups shown. Export the full audit to see all events." : "")
+        : "No pauses or withdrawals during this session.",
+    );
+    all("[data-risk]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          chart = "price";
+          mode("chart", chart);
+          seek(+b.dataset.risk);
+          $("quotes").scrollIntoView();
+        }),
+    );
+  }
+  const reasons = {
+    "Stale feed": "The update took too long. Resting quotes and delayed instructions were cleared.",
+    "Sequence gap": "One or more updates are missing. The maker clears its orders before resuming.",
+    "Jump pause": "The midpoint moved at least the configured jump limit. The maker paused.",
+    "Cooling down": "Waiting for more consecutive updates before quoting again.",
+    "Wide market": "The market spread exceeds the configured limit.",
+    "Rate limit": "Update budget exhausted. Older resting quotes can still fill until they expire.",
+    "Size or price limit": "No quote fits the size, notional and price limits.",
+    "Bid withdrawn": "Buying more would increase exposure to selling pressure or a long position.",
+    "Ask withdrawn": "Selling more would increase exposure to buying pressure or a short position.",
+    "Run-off": "There is too little time left for a new quote to arrive.",
+    End: "The last event cancels quotes and attempts to close any position at the displayed price.",
+  };
+  function inspect() {
+    const q = selected.history[cursor],
+      r = tape[cursor],
+      cap = cfg.inventory * inst.unit;
+    const quoteBox = (side, v, sz, cls) =>
+      '<div class="' +
+      cls +
+      '"><label>NEW ' +
+      side +
+      "</label><strong>" +
+      px(v) +
+      "</strong><small>" +
+      (v ? num(sz) + " units" : "Withheld") +
+      "</small></div>";
+    let reason = reasons[q.status] || "Quoting has stopped. Remaining inventory can only be reduced.";
+    if (q.status === "Quoting") {
+      reason =
+        policy === "Fixed"
+          ? "The fixed policy places quotes around the market midpoint."
+          : "The center is " +
+            num(Math.abs(q.center - q.mid) / inst.tick, 2) +
+            " ticks " +
+            (q.center >= q.mid ? "above" : "below") +
+            " the midpoint after adjusting for depth and inventory" +
+            (policy === "Flow-aware" ? " and recent trades." : ".");
+    }
+    const detail = $("inspector").querySelector("details")?.open;
+    const inputs =
+      '<details class="decisionInfo"' +
+      (detail ? " open" : "") +
+      "><summary>Pricing inputs</summary>" +
+      row("Midpoint", px(q.mid, 1)) +
+      row("Depth-weighted price", px(q.micro, 2)) +
+      row("Quote center", px(q.center, 2)) +
+      (policy === "Flow-aware"
+        ? row("Buy / sell penalty · ticks", num(0.65 * q.bidRisk, 2) + " / " + num(0.65 * q.askRisk, 2)) +
+          "<small>Each side widens after recent trades on that side moved against the maker over five events.</small>"
+        : "") +
+      "</details>";
+    html(
+      "inspector",
+      '<div class="bar"><h2>Quote decision</h2><span class="' +
+        (q.status === "Quoting" ? "good" : "warn") +
+        '">' +
+        q.status +
+        '</span></div><div class="bbo">' +
+        quoteBox("BID", q.bid, q.bidSize, "good") +
+        quoteBox("ASK", q.ask, q.askSize, "bad") +
+        "</div>" +
+        row("Market bid / ask", px(r.bid) + " / " + px(r.ask)) +
+        row("Resting before trade", px(q.rb) + " / " + px(q.ra)) +
+        row(
+          "Recent flow",
+          Math.abs(q.flow) < 0.005
+            ? "Balanced"
+            : pct(Math.abs(q.flow), 0) + (q.flow > 0 ? " buying" : " selling"),
+        ) +
+        row("Volatility", num(q.volatility, 2) + " ticks") +
+        row("Time · UTC", clock(q.ms)) +
+        "<p>" +
+        reason +
+        "</p>" +
+        inputs,
+    );
+    function track(label, value, cap, fmt) {
+      const n = M.clamp((Math.abs(value) / cap) * 100, 0, 100);
+      return (
+        row(label, fmt(value) + " / " + fmt(cap)) +
+        '<div class="track"><span style="width:' +
+        n +
+        "%;background:" +
+        (n >= 80 ? rose : n >= 60 ? amber : mint) +
+        '"></span></div>'
+      );
+    }
+    html(
+      "limits",
+      track("Units", q.qty, cap, (v) => num(v)) +
+        track("Gross", q.gross, cfg.gross, (v) => money(v, 0)) +
+        track("Drawdown", q.dd, cfg.drawdown, (v) => money(v)) +
+        '<div class="row"><span>P&amp;L at cursor</span><b>' +
+        cash(q.pnl) +
+        "</b></div>",
+    );
+    set("count", num(cursor + 1) + " / " + num(tape.length));
+    $("cursor").value = cursor;
+    $("back").disabled = !cursor;
+    $("next").disabled = cursor >= tape.length - 1;
+    draw();
+  }
+  function pause() {
+    clearInterval(timer);
+    timer = null;
+    set("play", "▶");
+    $("play").setAttribute("aria-label", "Play replay");
+  }
+  function seek(index) {
+    pause();
+    cursor = M.clamp(index, 0, tape.length - 1);
+    inspect();
+  }
+  $("play").onclick = () => {
+    if (timer) {
+      pause();
+      return;
+    }
+    if (cursor >= tape.length - 4) cursor = 0;
+    set("play", "Ⅱ");
+    $("play").setAttribute("aria-label", "Pause replay");
+    timer = setInterval(() => {
+      cursor = Math.min(tape.length - 1, cursor + Number($("speed").value));
+      inspect();
+      if (cursor === tape.length - 1) pause();
+    }, 100);
+  };
+  $("cursor").oninput = (e) => seek(+e.target.value);
+  $("back").onclick = () => seek(cursor - 1);
+  $("next").onclick = () => seek(cursor + 1);
+  $("chart").onkeydown = (e) => {
+    if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      seek(cursor + (e.key === "ArrowLeft" ? -1 : 1));
+    }
+  };
+  $("stop").onclick = () => {
+    stop = Number.isFinite(stop) ? Infinity : cursor;
+    replay(false, true);
+  };
+  drop("scenario", () => replay(true));
+  drop("symbol", changeSymbol);
+  drop("policy", () => replay(false, true));
+  function mode(key, value) {
+    all("[data-" + key + "]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset[key] === value)),
+    );
+  }
+  all("[data-chart]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        chart = b.dataset.chart;
+        mode("chart", chart);
+        draw();
+      }),
+  );
+
+  /* Render at device resolution. Event index is the x axis, even across time gaps. */
+  function plot(feed, series, start, end, format, timeAt, markers = [], stepped = false) {
+    const canvas = $(feed ? "feedChart" : "chart"),
+      tip = $(feed ? "feedTip" : "tip"),
+      ctx = canvas.getContext("2d");
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight,
+      dpr = Math.min(3, devicePixelRatio || 1);
+    if (!w || !h) return;
+    tip.hidden = true;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.scale(dpr, dpr);
+    const n = end - start + 1;
+    let lo = Infinity,
+      hi = -Infinity;
+    for (const [, , value] of series)
+      for (let i = start; i <= end; i++) {
+        const a = value(i);
+        if (a != null) {
+          lo = Math.min(a, lo);
+          hi = Math.max(a, hi);
+        }
+      }
+    for (const f of markers) {
+      lo = Math.min(lo, f.price);
+      hi = Math.max(hi, f.price);
+    }
+    if (!Number.isFinite(lo)) return;
+    const pad = hi === lo ? (stepped ? inst.tick : Math.max(0.01, Math.abs(hi) * 0.001)) : (hi - lo) * 0.1;
+    hi += pad;
+    lo -= pad;
+    ctx.font = "11px ui-monospace, monospace";
+    const left = Math.max(ctx.measureText(format(lo)).width, ctx.measureText(format(hi)).width) + 13,
+      right = w - 10,
+      base = h - 29;
+    const x = (i) => (n === 1 ? (right + left) / 2 : left + ((i - start) / (n - 1)) * (right - left)),
+      y = (v) => base - ((base - 10) * (v - lo)) / (hi - lo);
+    ctx.fillStyle = "#92a9bf";
+    ctx.lineWidth = 1;
+    ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#243445";
+    function line(a, b, c, d) {
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(c, d);
+      ctx.stroke();
+    }
+    for (let k = 0; k <= 5; k++) {
+      const v = lo + (hi - lo) * (k / 5),
+        p = Math.round(y(v)) + 0.5;
+      ctx.textAlign = "right";
+      ctx.fillText(format(v), left - 10, p);
+      line(left, p, right, p);
+    }
+    const count = Math.max(1, Math.min(n - 1, Math.floor((right - left) / (feed ? 85 : 76))));
+    for (let k = 0; k <= (n === 1 ? 0 : count); k++) {
+      const i = start + Math.round(((n - 1) * k) / count);
+      ctx.textAlign = n === 1 ? "center" : k === 0 ? "left" : k === count ? "right" : "center";
+      ctx.fillText(feed ? clock(timeAt(i)).slice(0, 8) : "#" + num(i + 1), x(i), h - 10);
+    }
+    if (lo < 0 && hi > 0) {
+      ctx.strokeStyle = "#5d7387";
+      ctx.setLineDash([3, 4]);
+      line(left, y(0), right, y(0));
+      ctx.setLineDash([]);
+    }
+    for (const [, color, value] of series) {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = n > 500 ? 1.15 : 1.6;
+      ctx.lineJoin = "round";
+      let prior = null;
+      for (let i = start; i <= end; i++) {
+        const v = value(i);
+        if (v !== null) {
+          if (prior === null) ctx.moveTo(x(i), y(v));
+          else if (stepped) ctx.lineTo(x(i), y(prior));
+          ctx.lineTo(x(i), y(v));
+          if (n === 1) ctx.arc(x(i), y(v), 3, 0, 7);
+        }
+        prior = v;
+      }
+      ctx.stroke();
+    }
+    markers.forEach((f) => {
+      ctx.beginPath();
+      ctx.fillStyle = f.type !== "Maker" ? amber : f.sign > 0 ? mint : rose;
+      ctx.arc(x(f.i), y(f.price), 4, 0, 7);
+      ctx.fill();
+      ctx.strokeStyle = "#101b27";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+    if (!feed) {
+      ctx.strokeStyle = "#b9cce2a0";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      line(x(cursor), 8, x(cursor), base);
+      ctx.setLineDash([]);
+    }
+    const index = (e) =>
+      M.clamp(Math.round(start + ((e.offsetX - left) / (right - left)) * (n - 1)), start, end);
+    canvas.onpointermove = (e) => {
+      const i = index(e);
+      tip.innerHTML =
+        "<b>#" +
+        num(i + 1) +
+        " · " +
+        clock(timeAt(i)) +
+        "</b>" +
+        series
+          .map(([l, c, v]) => '<br><span style="color:' + c + '">' + l + "</span> &nbsp; " + format(v(i)))
+          .join("");
+      tip.hidden = false;
+      tip.style.top = "6px";
+      tip.style.left =
+        M.clamp(
+          x(i) + 16 + tip.offsetWidth > w ? x(i) - tip.offsetWidth - 12 : x(i) + 12,
+          0,
+          w - tip.offsetWidth,
+        ) + "px";
+    };
+    canvas.onpointerleave = () => (tip.hidden = true);
+    if (!feed) canvas.onclick = (e) => seek(index(e));
+    html(
+      feed ? "feedLegend" : "legend",
+      series.map(([l, c]) => '<span><i style="background:' + c + '"></i>' + l + "</span>").join("") +
+        (stepped && !feed ? "<span>● Fills</span>" : ""),
+    );
+  }
+  function draw() {
+    if (page !== "quotes") return;
+    const price = chart === "price",
+      position = chart === "position",
+      q = selected.history;
+    const end = price ? Math.min(tape.length - 1, Math.max(110, cursor + 14)) : tape.length - 1,
+      start = price ? Math.max(0, end - 110) : 0;
+    const series = price
+      ? [
+          ["Proposed bid", mint, (i) => q[i].bid],
+          ["Proposed ask", rose, (i) => q[i].ask],
+          ["Midpoint", ice, (i) => q[i].mid],
+        ]
+      : runs.map(({ summary: s, history: h }) => [
+          s.policy,
+          strategies[s.policy],
+          (i) => (position ? h[i].qty : h[i].pnl),
+        ]);
+    set("chartHeading", price ? "Quote replay" : position ? "Position · units" : "Net P&L · USD");
+    plot(
+      false,
+      series,
+      start,
+      end,
+      price ? (v) => px(v, 1) : position ? (v) => num(v) : (v) => money(v),
+      (i) => q[i].ms,
+      price ? selected.fills.filter((f) => f.i >= start && f.i <= end) : [],
+      price,
+    );
+  }
+  window.addEventListener("resize", () => {
+    if (page === "quotes") draw();
+    if (page === "data") feedDraw();
+  });
+  const fields = {
+    size: "Order size · clips",
+    inventory: "Position cap · clips",
+    gross: "Gross cap · USD",
+    loss: "Loss stop · USD",
+    drawdown: "Drawdown stop · USD",
+    latency: "Delay · events",
+    queue: "Queue ahead · 0 to 1",
+    gamma: "Inventory penalty",
+    bps: "Fee · basis points",
+    unitFee: "Fee · USD per unit",
+    gap: "Feed gap · ms",
+    jump: "Jump pause · ticks",
+    wide: "Max spread · ticks",
+    life: "Quote life · events",
+    rate: "Updates per second",
+    half: "Fixed half-spread · ticks",
+    ttl: "Quote age · ms",
+  };
+  function fillForm(defaults = false) {
+    const values = defaults ? M.defaults(inst) : cfg;
+    html(
+      "params",
+      Object.entries(fields)
+        .map(
+          ([k, l]) =>
+            "<label>" +
+            l +
+            '<input type="number" required min="0" step="any" id="p_' +
+            k +
+            '" value="' +
+            values[k] +
+            '"></label>',
+        )
+        .join(""),
+    );
+    $("hedge").checked = values.hedge;
+    $("seed").value = defaults ? 48 : seed;
+    $("upload").value = "";
+    show("forget", !!imported);
+    set("configError", "");
+  }
+  $("settings").onclick = () => {
+    pause();
+    fillForm();
+    set(
+      "configDesc",
+      "One clip is " +
+        num(inst.unit) +
+        " units of " +
+        sym +
+        ". Applying settings starts a fresh replay and clears the manual stop.",
+    );
+    $("config").showModal();
+    $("config").scrollTop = 0;
+  };
+  $("close").onclick = () => $("config").close();
+  $("reset").onclick = () => fillForm(true);
+  $("tape").onclick = () => save("events.csv", M.exportTape(tape, sym));
+  $("forget").onclick = () => {
+    imported = null;
+    options("scenario", M.scenarios);
+    $("config").close();
+    replay(true);
+  };
+  $("settingsForm").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const next = Object.fromEntries(Object.keys(fields).map((k) => [k, $("p_" + k).valueAsNumber]));
+      next.hedge = $("hedge").checked;
+      M.validate(next);
+      if (next.bps > 100) throw Error("Use fees from 0 to 100 basis points before doubling costs.");
+      const newSeed = $("seed").valueAsNumber;
+      if (!Number.isInteger(newSeed) || newSeed < 1 || newSeed > 1e6)
+        throw Error("Choose a seed from 1 to 1,000,000.");
+      const file = $("upload").files[0];
+      if (file) {
+        if (file.size > 10000000) throw Error("Files can be at most 10 MB.");
+        const rows = M.csvRows(await file.text(), sym, inst);
+        if (!$("config").open) return;
+        imported = rows;
+        options("scenario", [...M.scenarios, "CSV"]);
+        $("scenario").value = "CSV";
+      }
+      cfg = next;
+      seed = newSeed;
+      $("config").close();
+      replay(true);
+      clearFeed();
+    } catch (err) {
+      set("configError", err.message);
+    }
+  };
+  function ledger() {
+    const s = selected.summary,
+      passive = selected.fills.filter((f) => f.type === "Maker");
+    metrics("ledgerCards", [
+      ["Passive edge", money(s.edge), "At the prior midpoint", ink(s.edge)],
+      ["Inventory P&L", money(s.move), "Between updates", ink(s.move)],
+      ["Exit & hedge", money(s.sweep), "Against midpoint", ink(s.sweep)],
+      ["Fees", money(s.fees), "Deducted from P&L"],
+      ["Net P&L", money(s.net), "Includes open exposure", ink(s.net)],
+    ]);
+    html(
+      "markout",
+      table(
+        ["Side", "Fills", "+1 event", "+5 events", "+20 events"],
+        ["Buy", "Sell", "Both"].map((side) => {
+          const fills = passive.filter((f) => side === "Both" || f.side === side);
+          return [
+            side,
+            num(fills.length),
+            ...[1, 5, 20].map((n) => {
+              const a = fills.map((f) => f["m" + n]).filter(Number.isFinite);
+              return cash(M.mean(a), 3) + ' <span class="muted">(' + num(a.length) + ")</span>";
+            }),
+          ];
+        }),
+      ),
+    );
+    const kind = $("filter").value,
+      fills = selected.fills.filter((f) => kind === "All fills" || f.type === kind),
+      pages = Math.max(1, Math.ceil(fills.length / 15));
+    logPage = M.clamp(logPage, 0, pages - 1);
+    html(
+      "journal",
+      fills.length
+        ? table(
+            ["Decision", "Fill event", "Type", "Side", "Units", "Price", "Fee", "Position", "Markout · 5"],
+            fills
+              .slice(logPage * 15, logPage * 15 + 15)
+              .map((f) => [
+                '<button class="link" data-jump="' +
+                  f.decision +
+                  '">#' +
+                  num(f.decision + 1) +
+                  " ↗</button>",
+                num(f.i + 1),
+                f.type,
+                color(f.side, f.sign),
+                num(f.size),
+                px(f.price),
+                money(f.fee, 3),
+                num(f.qty),
+                cash(f.m5, 3),
+              ]),
+          )
+        : "No matching fills in this replay.",
+    );
+    set("pageNum", num(fills.length) + " fills · Page " + (logPage + 1) + " / " + pages);
+    $("prevPage").disabled = !logPage;
+    $("nextPage").disabled = logPage === pages - 1;
+    $("fillsExport").disabled = !selected.fills.length;
+    all("[data-jump]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          cursor = +b.dataset.jump;
+          chart = "price";
+          mode("chart", chart);
+          visit("quotes");
+          scrollTo(0, 0);
+        }),
+    );
+  }
+  drop("filter", () => {
+    logPage = 0;
+    ledger();
+  });
+  $("prevPage").onclick = () => {
+    logPage--;
+    ledger();
+  };
+  $("nextPage").onclick = () => {
+    logPage++;
+    ledger();
+  };
+  $("fillsExport").onclick = () =>
+    save(
+      "fills.csv",
+      csv(
+        selected.fills.map(({ i, decision, ...rest }) => ({
+          symbol: sym,
+          policy,
+          event: i + 1,
+          decision: decision + 1,
+          ...rest,
+        })),
+      ),
+    );
+  $("audit").onclick = () =>
+    save(
+      "audit.json",
+      JSON.stringify({
+        version: 48,
+        symbol: sym,
+        inst,
+        scene,
+        seed: scene === "CSV" ? null : seed,
+        cfg,
+        policy,
+        stopIndex: stop,
+        indexBase: 0,
+        tape,
+        policies: runs.map((r) => r.summary),
+        result: selected,
+      }),
+      "application/json",
+    );
+
+  /* Validation uses matched sessions. The manual stop is local to Quote desk. */
+  function comparison(data, c, label, seed = null) {
+    const baseline = $("baseline").value;
+    const a = M.run(data, inst, c, policy).summary,
+      b = M.run(data, inst, c, baseline).summary;
+    return {
+      symbol: sym,
+      policy,
+      benchmark: baseline,
+      scene: M.scenarios.includes(label) ? label : scene,
+      label,
+      seed,
+      candidate: a.net,
+      baseline: b.net,
+      delta: a.net - b.net,
+      dd: a.worst,
+      baseDD: b.worst,
+      end: a.qty,
+      baseEnd: b.qty,
+      passive: a.passive,
+      baseFills: b.passive,
+      stop: a.killed,
+      baseStop: b.killed,
+      fees: a.fees,
+      baseFees: b.fees,
+      ...c,
+    };
+  }
+  function resetTests() {
+    const saved = $("baseline").value;
+    options(
+      "baseline",
+      ["Fixed", "Inventory", "Flow-aware"].filter((x) => x !== policy),
+    );
+    if (saved && saved !== policy) $("baseline").value = saved;
+    $("testExport").disabled = true;
+    $("batch").disabled = false;
+    $("runTests").disabled = false;
+    set("batchOut", "");
+    set("cases", "");
+    findings();
+  }
+  drop("baseline", () => {
+    epoch++;
+    tests = [];
+    batch = [];
+    resetTests();
+  });
+  function findings() {
+    const b = $("baseline").value;
+    const data = [["Current comparison", policy + " vs " + b]];
+    if (tests.length) {
+      const worst = tests.reduce((a, b) => (a.delta < b.delta ? a : b));
+      data.push(["Lowest relative result", worst.label + " · " + money(worst.delta)]);
+      data.push([
+        "Cases with lower net P&L",
+        tests.filter((x) => x.delta < 0).length + " of " + tests.length,
+      ]);
+    }
+    if (batch.length === 30) {
+      const stats = M.pairedStats(batch);
+      data.push([
+        "Sessions with either policy stopped",
+        batch.filter((x) => x.stop || x.baseStop).length + " of 30",
+      ]);
+      data.push(["Sessions with open exposure at the end", stats.residual + " of 30"]);
+      const flat = batch.filter((r) => !r.end && !r.baseEnd);
+      data.push([
+        "Mean net difference when both finish flat",
+        money(M.mean(flat.map((r) => r.delta))) + " · " + flat.length + " pairs",
+      ]);
+      data.push(["Worst net difference in one session", money(stats.worst)]);
+    }
+    html(
+      "findings",
+      data.map(([k, v]) => row(k, v)).join("") +
+        '<p class="hint">The queue model estimates how much volume trades ahead of you. Actual priority, hidden orders and market impact can change whether you fill. Simulated results do not establish a trading advantage.</p>',
+    );
+    $("testExport").disabled = !tests.length && batch.length !== 30;
+  }
+  $("runTests").onclick = () => {
+    try {
+      tests = M.stressCases(cfg).map(([name, c]) =>
+        comparison(tape, c, name, scene === "CSV" ? null : seed),
+      );
+      html(
+        "cases",
+        table(
+          [
+            "Assumption",
+            policy,
+            $("baseline").value,
+            "Net difference",
+            "Drawdown",
+            "Fills",
+            "End units",
+            "Stop",
+          ],
+          tests.map((r) => [
+            r.label,
+            cash(r.candidate),
+            cash(r.baseline),
+            cash(r.delta),
+            money(r.dd),
+            num(r.passive),
+            num(r.end),
+            r.stop || "—",
+          ]),
+        ) +
+          '<p class="hint">The delay test adds two events. Full queue places all displayed size ahead. Combined applies all three changes. Drawdown, fills, end units and stop refer to ' +
+          policy +
+          ".</p>",
+      );
+      findings();
+    } catch (err) {
+      set("cases", err.message);
+    }
+  };
+  $("batch").onclick = async () => {
+    const id = ++epoch;
+    batch = [];
+    $("batch").disabled = true;
+    findings();
+    const out = [];
+    try {
+      for (const label of M.scenarios) {
+        for (let j = 0; j < 5; j++) {
+          const s = 4801 + out.length;
+          set("batchOut", "Running session " + (1 + out.length) + " of 30 · " + label);
+          await new Promise((resolve) => setTimeout(resolve, 8));
+          if (epoch !== id) return;
+          out.push(comparison(M.sample(inst, label, s), cfg, label, s));
+        }
+      }
+      batch = out;
+      const t = M.pairedStats(batch);
+      html(
+        "batchOut",
+        cards([
+          ["Mean net difference", money(t.mean), "Policy minus benchmark", ink(t.mean)],
+          ["Higher net P&L", t.wins + " / 30", "Paired sessions"],
+          ["Lower bound", money(t.low), "2.5th percentile"],
+          ["Upper bound", money(t.high), "97.5th percentile"],
+          ["Drawdown change", money(t.draw), "Lower is better", ink(-t.draw)],
+        ]) +
+          '<div class="overflow">' +
+          table(
+            [
+              "Scenario",
+              policy,
+              $("baseline").value,
+              "Mean difference",
+              "Higher net",
+              "Drawdown change",
+              "Weakest run",
+            ],
+            M.scenarios.map((name) => {
+              const rows = batch.filter((x) => x.label === name),
+                s = M.pairedStats(rows);
+              const weak = rows.reduce((a, b) => (a.delta < b.delta ? a : b));
+              return [
+                name,
+                money(M.mean(rows.map((r) => r.candidate))),
+                money(M.mean(rows.map((r) => r.baseline))),
+                cash(s.mean),
+                s.wins + " / 5",
+                color(money(s.draw), -s.draw),
+                '<button class="link" data-seed="' + weak.seed + '">Replay ' + weak.seed + " ↗</button>",
+              ];
+            }),
+          ) +
+          '</div><p class="hint">Each row averages five paired runs. Bounds describe the middle 95% of 1,000 resampled means across all 30 simulated sessions. They describe this scenario mix only. Replay opens the lowest net difference in each row and clears any manual stop.</p>',
+      );
+      all("[data-seed]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            const target = batch.find((v) => v.seed === +b.dataset.seed);
+            seed = target.seed;
+            $("scenario").value = target.label;
+            chart = "pnl";
+            mode("chart", chart);
+            replay(true, false, true);
+            visit("quotes");
+            scrollTo(0, 0);
+          }),
+      );
+      findings();
+    } catch (err) {
+      set("batchOut", err.message);
+    } finally {
+      if (epoch === id) $("batch").disabled = false;
+    }
+  };
+  $("testExport").onclick = () => save("validation.csv", csv([...tests, ...batch]));
+  /* Read-only observations. No quote-only data can enter the trade simulator. */
+  const feeds = {
+    history: [
+      "GMO FX · 1-minute history",
+      "Matched bid and ask closes for a Japan trading date. Try 14 May 2026. Times below are UTC.",
+    ],
+    gmo: [
+      "GMO FX · current quote",
+      "Public FX snapshot. Watching pauses if the feed becomes stale or the provider closes.",
+    ],
+    ecb: [
+      "ECB · daily reference",
+      "Daily currency reference via Frankfurter. It has no bid, ask or executable spread.",
+    ],
+    demo: [
+      "TradeLocker · demo",
+      "One demo FX snapshot per request. The provider does not supply a quote timestamp here. Wait at least 10 seconds between requests.",
+    ],
+    oanda: ["OANDA · practice", "Practice FX bid and ask with displayed liquidity."],
+    alpaca: ["Alpaca · IEX", "IEX quotes for US stocks and funds. This feed covers a single venue."],
+  };
+  const flags = { demo: "--tradelocker-demo", oanda: "--oanda-practice", alpaca: "--alpaca-iex" };
+  const bridge =
+    location.protocol === "http:" && location.hostname === "127.0.0.1" && location.hash.length > 20;
+  let availability = { ecb: Object.keys(MARKETS).filter((k) => MARKETS[k].group.includes("FX")) },
+    connected = false,
+    observations = [],
+    info = null,
+    view = "spread",
+    token = 0,
+    wantWatch = false,
+    watchTimer,
+    waiting = false,
+    sourceError = "",
+    lastQuote = null,
+    ageTimer;
+  const provider = () => $("provider").value;
+  function validSource(p) {
+    return !(bridge && !connected) && !!availability[p]?.includes(sym);
+  }
+  function chooseStatus(p) {
+    if (validSource(p)) return p === "ecb" && !connected ? "On demand" : "Available";
+    const fx = inst.group.includes("FX"),
+      equity = ["Stock", "ETF"].includes(inst.group);
+    if ((p === "alpaca" ? !equity : !fx) || (["gmo", "history"].includes(p) && sym === "USD/CAD"))
+      return "Unsupported";
+    if (!connected) return "Full package";
+    if (!availability[p]?.length) return "Off";
+    return "Unavailable";
+  }
+  async function readJSON(url) {
+    const resp = await fetch(url, {
+      headers: { "X-Desk-Key": location.hash.slice(1) },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(25000),
+    });
+    const body = await resp.json();
+    if (!resp.ok) throw Error(body.error || "Price data unavailable.");
+    return body;
+  }
+  function sources(auto = false) {
+    const keys = Object.keys(feeds);
+    if (auto || !validSource(provider())) {
+      $("provider").value =
+        keys.find(validSource) ||
+        (inst.group.includes("FX") ? "history" : inst.group === "Futures" ? "history" : "alpaca");
+    }
+    set("connection", connected ? "LOCAL BRIDGE  /  READY" : "STANDALONE  /  ON DEVICE");
+    html(
+      "providerList",
+      keys
+        .map((k) => {
+          const state = chooseStatus(k),
+            hint = flags[k]
+              ? "Start locally with python3 app.py " + flags[k]
+              : k === "ecb"
+                ? "Six currency pairs · No account needed"
+                : "Public FX · Open Start_Maker.command";
+          return row(
+            "<strong>" + feeds[k][0] + "</strong><br>" + hint,
+            validSource(k) ? '<span class="good">' + state + "</span>" : state,
+          );
+        })
+        .join(""),
+    );
+    selectFeed();
+  }
+  function endWatch() {
+    if (!waiting) $("fetch").disabled = !validSource(provider());
+    clearTimeout(watchTimer);
+    wantWatch = false;
+    set("watch", "Watch every 5s");
+  }
+  function clearFeed() {
+    token++;
+    endWatch();
+    waiting = false;
+    clearInterval(ageTimer);
+    lastQuote = null;
+    observations = [];
+    info = null;
+    show("feedResult", false);
+    $("feedExport").disabled = true;
+    set("feedMsg", "");
+    $("feedMsg").className = "";
+    $("fetch").disabled = !validSource(provider());
+    $("watch").disabled = $("fetch").disabled;
+  }
+  function selectFeed() {
+    clearFeed();
+    const p = provider(),
+      state = chooseStatus(p);
+    show("dateLabel", p === "history");
+    show("watch", ["gmo", "oanda", "alpaca"].includes(p));
+    set("fetch", p === "history" ? "Load session" : p === "ecb" ? "Get reference" : "Get quote");
+    let hint = feeds[p][1];
+    if (state === "Full package") hint += " Open Start_Maker.command in the ZIP first.";
+    if (state === "Off") hint += " Start the local app with " + flags[p] + " to enable it.";
+    if (state === "Unavailable") hint += " This symbol was not found on your demo server.";
+    if (state === "Unsupported")
+      hint =
+        inst.group === "Futures"
+          ? "Exchange futures are available in replay only. Select GLD or USO to observe a related US fund via Alpaca."
+          : "This source does not cover " + sym + ". Choose another source or instrument.";
+    if (!connected && p === "ecb" && validSource(p))
+      hint += " Open Start_Maker.command from the ZIP for intraday bid and ask data.";
+    set("sourceHelp", hint + (sourceError ? " " + sourceError : ""));
+  }
+  function message(s, state = "") {
+    set("feedMsg", s);
+    $("feedMsg").className = state;
+  }
+  function updateAge() {
+    if (!lastQuote) return;
+    const q = lastQuote,
+      age = Math.max(0, (Date.now() - q.ms) / 1000);
+    const state = age > 15 && ["OBSERVED", "OPEN"].includes(q.state) ? "STALE" : q.state;
+    const ready = ["OBSERVED", "OPEN"].includes(state);
+    message(
+      state +
+        "  ·  " +
+        (q.sourceTimed ? "Source time " : "Received locally ") +
+        dateTime(q.ms) +
+        (q.sourceTimed ? "  ·  Age " + num(age) + " s" : "  ·  Source time unavailable"),
+      ready ? "good" : "warn",
+    );
+    if (!ready) endWatch();
+  }
+  function feedDraw() {
+    if (page !== "data" || !info) return;
+    const rows = info.out,
+      spread = view === "spread",
+      model = view === "model";
+    set(
+      "feedTitle",
+      spread ? "Market spread · ticks" : model ? "Model quotes · " + sym : "Observed prices · " + sym,
+    );
+    plot(
+      true,
+      spread
+        ? [["Bid–ask spread", blue, (i) => rows[i].spread]]
+        : model
+          ? [
+              ["Indicative bid", mint, (i) => rows[i].bid],
+              ["Indicative ask", rose, (i) => rows[i].ask],
+              ["Market midpoint", ice, (i) => rows[i].mid],
+            ]
+          : [
+              ["Market bid", mint, (i) => observations[i].bid],
+              ["Market ask", rose, (i) => observations[i].ask],
+            ],
+      0,
+      rows.length - 1,
+      spread ? (v) => num(v, 1) : (v) => px(v, model ? 1 : 0),
+      (i) => rows[i].ms,
+      [],
+      false,
+    );
+  }
+  function feedDisplay() {
+    const past = provider() === "history";
+    info = M.observe(observations, inst, cfg, past ? 60000 : 0);
+    const q = observations.at(-1),
+      current = info.out.at(-1);
+    metrics("feedCards", [
+      ["Last bid", px(q.bid), past ? "One-minute close" : "Provider price", "good"],
+      ["Last ask", px(q.ask), past ? "One-minute close" : "Provider price", "bad"],
+      ["Last spread", num(current.spread, 1), "Ticks"],
+      ["Median spread", num(info.median, 1), "Ticks"],
+      ["95th percentile", num(info.p95, 1), "Spread in ticks"],
+    ]);
+    set(
+      "feedFoot",
+      num(observations.length) +
+        " observations · " +
+        num(info.gaps) +
+        " gaps · " +
+        dateTime(observations[0].ms) +
+        " to " +
+        dateTime(q.ms) +
+        ". " +
+        (past ? "These are minute closes. " : "These are snapshots. ") +
+        "Neither trade direction nor queue position is observed.",
+    );
+    const { above, below, compared } = info,
+      miss = above + below;
+    const last = info.out.findLast((x) => x.bid !== null);
+    const detail = compared
+      ? "<p>In <strong>" +
+        num(miss) +
+        " of " +
+        num(compared) +
+        "</strong> eligible pairs of observations (" +
+        pct(miss / compared) +
+        "), the next midpoint moved beyond the earlier model bid or ask.</p>"
+      : "<p>No eligible price comparisons yet. The model needs four consecutive timestamped observations to warm up and a fifth to check a quote. Closed or unverified prices are excluded.</p>";
+    html(
+      "shadowText",
+      detail +
+        row("Above ask / below bid", num(above) + " / " + num(below)) +
+        row("Latest observation", current.state) +
+        (last
+          ? row(
+              "Last model bid / ask · " + clock(last.ms).slice(0, 8) + " UTC",
+              px(last.bid) + " / " + px(last.ask),
+            )
+          : "") +
+        '<p class="hint">Model uses the observed spread, depth when available, fees and recent volatility. A spread above ' +
+        num(cfg.wide, 1) +
+        " ticks blocks a new quote. Time gaps, closed markets and unknown source times cannot count as outcomes. This measures subsequent price movement only.</p>",
+    );
+    show("feedResult", true);
+    $("feedExport").disabled = false;
+    feedDraw();
+  }
+  async function loadFeed() {
+    const p = provider(),
+      id = token;
+    if (!validSource(p) || waiting) return;
+    waiting = true;
+    $("fetch").disabled = true;
+    message("Requesting " + feeds[p][0] + "…");
+    clearInterval(ageTimer);
+    try {
+      let value;
+      if (connected)
+        value = await readJSON(
+          "/read?" + new URLSearchParams({ source: p, symbol: sym, day: $("date").value }),
+        );
+      else if (p === "ecb") {
+        const resp = await fetch("https://api.frankfurter.dev/v2/rate/" + sym + "?providers=ECB", {
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          redirect: "error",
+          signal: AbortSignal.timeout(12000),
+        });
+        const body = await resp.json();
+        if (
+          !resp.ok ||
+          body.base + "/" + body.quote !== sym ||
+          !Number.isFinite(body.rate) ||
+          body.rate <= 0 ||
+          !/^\d{4}-\d\d-\d\d$/.test(body.date)
+        )
+          throw Error("Reference unavailable.");
+        value = { day: body.date, rate: body.rate };
+      } else throw Error("Use the local launcher for this connection.");
+      if (id !== token) return;
+      if (p === "ecb") {
+        message(
+          sym +
+            "   ·   " +
+            px(value.rate) +
+            "   ·   ECB reference for " +
+            value.day +
+            "   ·   Daily rate only",
+          "note",
+        );
+        return;
+      }
+      if (p === "history") {
+        observations = value.points;
+        message(
+          "Session " +
+            value.date +
+            "   ·   " +
+            num(value.points.length) +
+            " paired minutes   ·   " +
+            value.skipped +
+            " unmatched or invalid observations skipped",
+          "note",
+        );
+      } else {
+        if (observations.length && value.ms < observations.at(-1).ms)
+          throw Error("Source time moved backwards. Watch stopped.");
+        if (!observations.length || value.ms > observations.at(-1).ms) observations.push(value);
+        else observations[observations.length - 1] = value;
+        if (observations.length > 2000) observations.shift();
+        lastQuote = value;
+        updateAge();
+        ageTimer = setInterval(updateAge, 1000);
+      }
+      feedDisplay();
+    } catch (e) {
+      if (id !== token) return;
+      endWatch();
+      message(
+        (e.name === "TypeError"
+          ? "Could not reach the data source. Check the connection or reopen the local launcher."
+          : e.message) + (info ? " Previous observations remain visible." : ""),
+        "warn",
+      );
+    } finally {
+      if (id === token) {
+        waiting = false;
+        $("fetch").disabled = wantWatch;
+        if (wantWatch) watchTimer = setTimeout(loadFeed, 5000);
+      }
+    }
+  }
+  $("fetch").onclick = loadFeed;
+  $("watch").onclick = () => {
+    if (wantWatch) {
+      endWatch();
+      $("fetch").disabled = waiting;
+      return;
+    }
+    wantWatch = true;
+    set("watch", "Stop watching");
+    loadFeed();
+  };
+  drop("provider", selectFeed);
+  drop("date", selectFeed);
+  all("[data-view]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        view = b.dataset.view;
+        mode("view", view);
+        feedDraw();
+      }),
+  );
+  $("feedExport").onclick = () =>
+    save(
+      provider() + "_observations.csv",
+      csv(
+        observations.map((q, i) => ({
+          source: provider(),
+          symbol: sym,
+          timeUTC: new Date(q.ms).toISOString(),
+          clock: q.sourceTimed === false ? "receipt" : "source",
+          bid: q.bid,
+          ask: q.ask,
+          spreadTicks: +info.out[i].spread.toFixed(6),
+          status: q.state || "minute close",
+          modelBid: info.out[i].bid,
+          modelAsk: info.out[i].ask,
+          nextMid: info.out[i].next,
+        })),
+      ),
+    );
+  $("provider").replaceChildren(...Object.entries(feeds).map(([v, [title]]) => new Option(title, v)));
+  if ("ResizeObserver" in window) {
+    const watchSize = new ResizeObserver(() => {
+      if (page === "quotes" && selected) draw();
+    });
+    watchSize.observe($("chart").parentNode);
+  }
+  options("symbol", Object.keys(MARKETS));
+  options("policy", M.policies);
+  changeSymbol();
+  if (bridge)
+    readJSON("/sources")
+      .then((value) => {
+        availability = value;
+        connected = true;
+        sources(true);
+      })
+      .catch(() => {
+        sourceError = "Local connection unavailable. Reopen the launcher.";
+        sources(true);
+      });
+})();
+</script>
+</body></html>

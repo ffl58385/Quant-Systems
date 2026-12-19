@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AXIOM Maker · V48</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="headinner"><div class="logo"><svg width="31" height="29" viewBox="0 0 32 28" aria-hidden="true"><path fill="#64e4be" d="M0 26 14 2h5L5 26zM11 26l10-17 10 17h-6l-4-7-4 7z"/></svg>AXIOM <b>MAKER</b><small>48</small></div>
+ <nav aria-label="Desk"><button data-page="quotes" aria-current="page">Quote desk</button><button data-page="data">Market data</button><button data-page="stress">Validation</button><button data-page="ledger">Trade log</button></nav>
+ <span class="badge"><i></i>NO ORDER ROUTING</span></div>
+</header>
+<main>
+ <div class="toolbar">
+  <div class="inst"><select aria-label="Instrument" id="symbol"></select><div><b id="label"></b><div class="muted" id="spec"></div></div></div>
+  <div id="controls" class="flex">
+   <select aria-label="Replay scenario" id="scenario"></select>
+   <select aria-label="Quoting policy" id="policy"></select>
+   <button id="settings" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6h4V4zM13 14v6h4v-6z"/></svg>Settings</button>
+  </div>
+  <span id="connection" hidden></span>
+ </div>
+ <div class="strip" id="context"></div>
+ <div id="notice" role="alert" hidden></div>
+ <article id="quotes">
+  <div class="metrics" id="metrics"></div>
+  <div class="mainGrid">
+   <section class="plotbox">
+    <div class="bar"><h2 id="chartHeading">Quote replay</h2><div class="switch" id="switch"><button data-chart="price" aria-pressed="true">Quotes</button><button data-chart="pnl">P&amp;L</button><button data-chart="position">Inventory</button></div></div>
+    <div class="legend" id="legend"></div>
+    <div class="plot"><canvas id="chart" tabindex="0" aria-label="Replay chart. Select a point or press the arrow keys to inspect an event."></canvas><div class="tip" id="tip" hidden></div></div>
+    <div id="player">
+     <button class="square" id="play" title="Play or pause replay" aria-label="Play replay">▶</button>
+     <button class="step" id="back" aria-label="Previous event">‹</button>
+     <input id="cursor" aria-label="Replay event" type="range" min="0" value="0">
+     <button class="step" id="next" aria-label="Next event">›</button>
+     <span id="count"></span><select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value="4" selected>4×</option><option value="12">12×</option></select>
+    </div>
+   </section>
+   <section id="inspector"></section>
+  </div>
+  <div class="subGrid">
+    <section><div class="bar"><h2>Quoting policies</h2><button class="link" id="goStress">Stress test →</button></div><div id="compare" class="overflow"></div></section>
+    <section><div class="bar"><h2>Position limits</h2><button class="stop" id="stop">Stop at cursor</button></div><div id="limits"></div></section>
+  </div>
+  <div id="summary"></div>
+  <details id="riskDetails"><summary>Risk events &amp; quote withdrawals</summary><div class="overflow" id="riskLog"></div></details>
+ </article>
+ <article id="data" hidden>
+  <div class="pageintro"><div><h1>Market data</h1><p>Observe the market without sending orders or inferring fills.</p></div><span class="tag">READ ONLY</span></div>
+  <section id="sources">
+   <div class="inputs"><label>Price source<select id="provider"></select></label><label id="dateLabel">Session date in Japan<input type="date" id="date" value="2026-05-14" min="2023-10-28"></label>
+   <button class="btn primary" id="fetch">Load session</button><button class="btn" id="watch" hidden>Watch every 5s</button>
+   <button class="link" id="feedExport" disabled>Export CSV ↓</button></div>
+   <p class="hint" id="sourceHelp"></p>
+  </section>
+  <div id="feedMsg" role="status"></div>
+  <div id="feedResult" hidden>
+   <div id="feedCards" class="metrics"></div>
+   <section id="feedPlot"><div class="bar"><h2 id="feedTitle">Market spread</h2><div class="switch"><button data-view="spread" aria-pressed="true">Spread</button><button data-view="rate" aria-pressed="false">Prices</button><button data-view="model" aria-pressed="false">Model</button></div></div>
+   <div id="feedLegend" class="legend"></div><div class="plot"><canvas id="feedChart" aria-label="Observed prices or spread over time"></canvas><div class="tip" id="feedTip" hidden></div></div>
+   <div class="hint" id="feedFoot"></div></section>
+   <section id="shadow"><div class="bar"><h2>How often did the next price move outside the quotes?</h2><span class="tag">PRICE TEST</span></div><div id="shadowText"></div></section>
+  </div>
+  <section id="access"><h2>Connections</h2><div id="providerList"></div></section>
+ </article>
+ <article id="stress" hidden>
+  <div class="pageintro"><div><h1>Policy validation</h1><p>Replay the same trades with higher fees, longer delays or a different queue position.</p></div><div class="flex"><label class="sub" for="baseline">Compare with</label><select id="baseline"></select><button class="btn" id="testExport" disabled>Export tests ↓</button></div></div>
+  <section><div class="bar"><h2>Execution stress</h2><button class="btn primary" id="runTests">Run five tests</button></div><p class="hint">The same position and risk limits apply to both policies. Validation runs from the start without a manual stop.</p><div id="cases" class="overflow"></div></section>
+  <section><div class="bar"><h2>Repeatability across 30 simulated sessions</h2><button class="btn primary" id="batch">Run 30 sessions</button></div>
+   <p class="hint">Six market conditions with five independent seeds each. The scenarios and seeds are fixed before the run. Each session has 1,500 events.</p>
+   <div id="batchOut" aria-live="polite"></div></section>
+  <section><h2>Where the policy can fail</h2><div id="findings"></div></section>
+ </article>
+ <article id="ledger" hidden>
+  <div class="pageintro"><div><h1>Trade log</h1><p>Inspect the quote that led to each simulated fill.</p></div><div class="flex"><button class="btn" id="fillsExport">Fills CSV ↓</button><button class="btn" id="audit">Full audit ↓</button></div></div>
+  <div id="ledgerCards" class="metrics"></div>
+  <section><div class="bar"><h2>Price after a fill</h2><span class="sub">Mean USD per passive fill</span></div><div id="markout" class="overflow"></div>
+  <p class="hint">A negative markout means prices moved against the maker. The averages exclude unresolved horizons. Fees are separate.</p></section>
+  <section><div class="bar"><h2>Execution history</h2><select id="filter" aria-label="Filter fills"><option>All fills</option><option>Maker</option><option>Hedge</option><option>Close</option><option>Stop</option></select></div><div class="overflow" id="journal"></div><div class="bar pages"><button class="link" id="prevPage">← Previous</button><span id="pageNum"></span><button class="link" id="nextPage">Next →</button></div></section>
+ </article>
+ <footer><span>AXIOM Maker &nbsp; / &nbsp; V48 &nbsp; · &nbsp; Simulation only</span><button class="link" id="help">How it works ↗</button></footer>
+</main>
+<dialog id="config"><form id="settingsForm"><div class="bar"><h2>Desk settings</h2><button class="step" type="button" aria-label="Close settings" id="close">×</button></div>
+<p id="configDesc"></p><div id="params"></div>
+<label class="checkbox"><input type="checkbox" id="hedge">Reduce inventory at 80% of the clip limit</label>
+<details><summary>Event files &amp; replay seed</summary><p class="hint">Use a single instrument with bid, ask, sizes and aggressor trades. An event file stays in your browser. Quotes without trades cannot produce fills.</p>
+<div class="inputs"><label>Seed<input type="number" id="seed" required min="1" max="1000000" step="1" value="48"></label><button type="button" id="tape" class="link">Download event CSV ↓</button></div>
+<input aria-label="Import event file" type="file" id="upload" accept=".csv"><button type="button" class="link" id="forget" hidden>Remove imported tape</button></details>
+<p id="configError" role="alert"></p>
+<div class="bar"><button id="reset" class="link" type="button">Restore defaults</button><button class="btn primary" type="submit">Apply &amp; replay</button></div>
+</form></dialog>
+<dialog id="guide"><div class="bar"><h2>Using the maker desk</h2><button class="step" id="dismiss" aria-label="Close guide">×</button></div>
+<h3>1 &nbsp; Replay a session</h3><p>The bid is where the maker offers to buy and the ask is where it offers to sell. Use the slider to inspect a decision. The top cards summarize the entire replay. Your position and the quote inspector follow the cursor.</p>
+<h3>2 &nbsp; Compare policies</h3><p>Fixed keeps a constant half-spread. Inventory shifts the quote center against the position. Flow-aware also watches recent buying and selling, volatility and losses after each side fills. It can withdraw one side.</p>
+<h3>3 &nbsp; Test the controls</h3><p>Try Feed outage or Price jump. Stop at cursor cancels simulated quotes from that event onward and attempts to reduce the position at displayed prices. A gap can prevent a complete exit. Reset the stop to replay the original session.</p>
+<h3>4 &nbsp; Read the results</h3><p>Passive edge measures the difference from the midpoint before the fill. Inventory moves, hedge and exit costs, and fees determine the final P&amp;L. Results rely on assumptions about queue position, delay and order flow.</p>
+<h3>5 &nbsp; Observe actual prices</h3><p>For provider data, open Start_Maker.command from the full package. The Market data page keeps observed spreads separate from simulated trades. Broker access is optional. No trading credentials are entered here.</p>
+</dialog>
+<script>const MARKETS=/*MARKETS*/;</script>
+<script>/*ENGINE*/</script>
+<script>/*UI*/</script>
+</body></html>
